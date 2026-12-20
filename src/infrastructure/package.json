@@ -4,24 +4,24 @@
   "private": true,
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "fixtures"
   ],
-  "exports": "./dist/module.js",
+  "exports": "./dist/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@nestjs/common": "catalog:",
     "@nestjs/config": "catalog:",
-    "zod": "catalog:",
     "@nestjs/core": "catalog:",
+    "@nestjs/typeorm": "^12.0.3",
+    "@rabelium/cqrs": "catalog:",
+    "neo4j-driver": "^6.3.2",
+    "pg": "^8.16.0",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
-    "@rabelium/cqrs": "catalog:",
-    "pg": "^8.16.0",
-    "neo4j-driver": "^6.3.2"
-  },
-  "devDependencies": {
-    "@types/pg": "^8.15.0"
+    "typeorm": "^1.1.4",
+    "zod": "catalog:"
   }
 }

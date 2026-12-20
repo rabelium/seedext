@@ -61,6 +61,7 @@ services:
     init: true
     restart: unless-stopped
     environment:
+      POSTGRES_BOOTSTRAP: ${POSTGRES_BOOTSTRAP:-true}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: '5432'
       POSTGRES_USER: ${POSTGRES_USER}

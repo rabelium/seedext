@@ -8,18 +8,14 @@
   "scripts": {
     "build": "pnpm --filter @seedext/setup... run build",
     "start": "node src/dist/main.js",
-    "start:dev": "docker compose up --build",
     "test": "pnpm build && vitest run --project unit",
     "test:e2e": "vitest run --project e2e",
-    "test:watch": "vitest --project unit",
-    "test:cov": "pnpm build && vitest run --project unit --coverage",
     "format": "prettier --write \"src/**/*.{ts,tsx,mts,mjs,css}\" \"!src/**/dist/**\" \"!**/routeTree.gen.ts\" \"test/*.mjs\" \"vitest.config.ts\"",
     "lint": "oxlint --type-aware --ignore-pattern \"**/dist/**\" --ignore-pattern \"**/routeTree.gen.ts\" src test"
   },
   "devDependencies": {
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
-    "@rabelium/cqrs": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
     "@types/node": "^24.0.0",

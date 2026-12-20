@@ -2,13 +2,14 @@ import { test } from 'vitest';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import {
+  existsSync,
   readFileSync,
   globSync,
   mkdtempSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join, sep } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import ts from 'typescript';
 import { spawnSync } from 'node:child_process';
 
@@ -25,6 +26,84 @@ function dependencies(path) {
   return JSON.parse(readFileSync(join(root, path, 'package.json'), 'utf8'))
     .dependencies;
 }
+
+test('source files follow the declaration, validator and helper conventions', () => {
+  const src = join(root, 'src');
+  for (const entry of globSync('**/*.{ts,tsx,mts}', {
+    cwd: src,
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/routeTree.gen.ts',
+      '**/*.spec.ts',
+    ],
+  })) {
+    const source = readFileSync(join(src, entry), 'utf8');
+    const file = ts.createSourceFile(entry, source, ts.ScriptTarget.Latest);
+    const declarations = [];
+    function visit(node) {
+      if (
+        ts.isCallExpression(node) &&
+        node.expression.getText(file).startsWith('z.')
+      ) {
+        assert.equal(basename(dirname(entry)), 'validators', entry);
+        assert(entry.endsWith('.validator.ts'), entry);
+      }
+      if (ts.isClassDeclaration(node) && node.name?.text.endsWith('Helper')) {
+        assert.equal(basename(dirname(entry)), 'helpers', entry);
+        assert(entry.endsWith('.helper.ts'), entry);
+        for (const method of node.members.filter(ts.isMethodDeclaration)) {
+          assert(
+            ts.getCombinedModifierFlags(method) & ts.ModifierFlags.Static,
+            entry,
+          );
+        }
+      }
+      if (
+        ts.isClassDeclaration(node) ||
+        ts.isInterfaceDeclaration(node) ||
+        ts.isTypeAliasDeclaration(node)
+      ) {
+        declarations.push(node.name?.text ?? 'anonymous class');
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(file);
+    if (entry.startsWith('infrastructure' + sep)) {
+      const databaseVendor = /postgres|neo4j/i;
+      assert.doesNotMatch(entry, databaseVendor);
+      for (const name of declarations) {
+        assert.doesNotMatch(name, databaseVendor, entry);
+      }
+    }
+    assert(
+      declarations.length <= 1,
+      entry + ' declares ' + declarations.join(', '),
+    );
+
+    for (const statement of file.statements.filter(ts.isImportDeclaration)) {
+      const spec = statement.moduleSpecifier.text;
+      if (!spec.startsWith('.') && !spec.startsWith('@/')) continue;
+      const from = dirname(join(src, entry));
+      const target = spec.startsWith('@/')
+        ? join(src, 'presentation/web/src', spec.slice(2))
+        : join(from, spec);
+      if (dirname(target) === from) {
+        assert.notEqual(
+          basename(target),
+          'index.js',
+          entry + ' imports its own barrel',
+        );
+      } else if (existsSync(join(dirname(target), 'index.ts'))) {
+        assert.equal(
+          basename(target),
+          'index.js',
+          entry + ' bypasses a barrel via ' + spec,
+        );
+      }
+    }
+  }
+});
 
 test('layers only import their own code and declared external dependencies', () => {
   for (const role of layers) {
@@ -83,6 +162,7 @@ test.each([
   ['CQRS_NAMESPACE', 'invalid namespace'],
   ['REDIS_PORT', '0'],
   ['REDIS_PASSWORD', ''],
+  ['POSTGRES_BOOTSTRAP', 'invalid'],
   ['POSTGRES_PORT', 'bad'],
   ['POSTGRES_PASSWORD', ''],
   ['NEO4J_BOLT_PORT', '-2'],

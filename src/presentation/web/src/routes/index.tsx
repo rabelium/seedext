@@ -12,8 +12,8 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui';
+import { cn, HealthHelper } from '@/helpers';
 
 export const Route = createFileRoute('/')({ component: StatusPage });
 
@@ -27,28 +27,11 @@ const checks = [
   },
 ] as const;
 
-async function measure(check: (typeof checks)[number]) {
-  const start = performance.now();
-  try {
-    const response = await fetch('/api/health/' + check.path, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    });
-    const data = await response.json();
-    return {
-      ok: response.ok && data.status === check.expected,
-      ms: Math.round(performance.now() - start),
-    };
-  } catch {
-    return { ok: false, ms: null };
-  }
-}
-
 function StatusPage() {
   const [automatic, setAutomatic] = useState(true);
   const { data, dataUpdatedAt, isFetching, refetch } = useQuery({
     queryKey: ['health'],
-    queryFn: () => Promise.all(checks.map(measure)),
+    queryFn: () => Promise.all(checks.map(HealthHelper.measure)),
     refetchInterval: automatic ? 30_000 : false,
     refetchOnWindowFocus: automatic,
     refetchOnReconnect: automatic,

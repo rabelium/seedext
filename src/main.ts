@@ -1,42 +1,35 @@
 import 'reflect-metadata';
-import { Module, type BeforeApplicationShutdown } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { CqrsModule, MemoryTransport } from '@rabelium/cqrs';
-import { RedisTransport } from '@rabelium/cqrs-redis';
-import { LayerModule as ApplicationModule } from '@seedext/application';
-import { LayerModule as DomainModule } from '@seedext/domain';
-import { LayerModule as InfrastructureModule } from '@seedext/infrastructure';
-import { startApi, LayerModule as ApiModule } from '@seedext/api';
+import { NestFactory } from '@nestjs/core';
+import { ApiModule } from '@seedext/api';
+import { PersistenceModule, PersistenceService } from '@seedext/infrastructure';
 import { serveWeb } from '@seedext/web';
-import { bootstrapConfig } from './configuration.js';
+import { AppModule } from './app.module.js';
+import { bootstrapConfig } from './bootstrap.config.js';
 
 async function main() {
   // The CQRS module takes a synchronous transport, so load .env first.
   const configModule = await ConfigModule.forRoot();
-  const { http, redis } = bootstrapConfig();
-  const transport = redis ? new RedisTransport(redis) : new MemoryTransport();
-
-  let web: Awaited<ReturnType<typeof serveWeb>> | undefined;
-
-  @Module({
-    imports: [
-      configModule,
-      CqrsModule.forRoot({ transport, timeoutMs: 2500 }),
-      ApiModule,
-      ApplicationModule,
-      DomainModule,
-      InfrastructureModule,
-    ],
-  })
-  class AppModule implements BeforeApplicationShutdown {
-    async beforeApplicationShutdown() {
-      await web?.close();
+  const command = process.argv[2];
+  if (command?.startsWith('db:')) {
+    const context = await NestFactory.createApplicationContext(
+      PersistenceModule,
+      {
+        abortOnError: false,
+      },
+    );
+    try {
+      await context.get(PersistenceService).execute(command);
+    } finally {
+      await context.close();
     }
+    return;
   }
 
-  const api = await startApi(AppModule);
+  const { http, redis } = bootstrapConfig();
+  const api = await ApiModule.start(AppModule.register(configModule, redis));
   try {
-    web = await serveWeb(http, await api.getUrl());
+    api.get(AppModule).web = await serveWeb(http, await api.getUrl());
   } catch (error) {
     await api.close();
     throw error;

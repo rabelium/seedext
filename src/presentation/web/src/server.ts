@@ -1,5 +1,5 @@
 import start, { createServerEntry } from '@tanstack/react-start/server-entry';
-import { forwardToApi } from './lib/gateway.server';
+import { GatewayHelper } from './helpers/index.js';
 
 export default createServerEntry({
   fetch(request, options) {
@@ -9,7 +9,7 @@ export default createServerEntry({
       pathname === '/health/live' ||
       pathname === '/health/ready'
     ) {
-      return forwardToApi(request, options.context.apiOrigin);
+      return GatewayHelper.forwardToApi(request, options.context.apiOrigin);
     }
     return start.fetch(request, options);
   },

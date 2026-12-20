@@ -6,7 +6,7 @@
   "files": [
     "dist"
   ],
-  "exports": "./dist/module.js",
+  "exports": "./dist/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
   },

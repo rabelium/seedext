@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { CqrsModule, EventBus } from '@rabelium/cqrs';
-import { LayerModule as ApplicationModule } from '@seedext/application';
-import { LayerModule as DomainModule } from '@seedext/domain';
+import { ApplicationModule } from '@seedext/application';
+import { DomainModule } from '@seedext/domain';
 
 it('registers the core health checks and closes the bus on shutdown', async () => {
   const app = await Test.createTestingModule({

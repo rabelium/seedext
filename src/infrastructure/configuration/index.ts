@@ -1,2 +1,2 @@
-export { default as postgresqlConfig } from './postgresql.config.js';
-export { default as neo4jConfig } from './neo4j.config.js';
+export { default as persistenceConfig } from './persistence.config.js';
+export { default as graphConfig } from './graph.config.js';
