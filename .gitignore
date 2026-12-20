@@ -1,0 +1,82 @@
+# pnpm workspaces and TypeScript
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+dist/
+/build/
+/artifacts/
+*.tsbuildinfo
+
+# Vitest, Vite and coverage
+.tanstack/
+.vite/
+.vitest/
+.cache/
+coverage/
+.nyc_output/
+/test-results/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+/secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local Compose overrides and database files
+/compose.override.yaml
+/compose.override.yml
+/postgres_data/
+/neo4j_data/
+/redis_data/
+/dump.rdb
+/appendonly.aof
+/appendonlydir/
+
+# Local project notes, agent settings and exercise inputs
+/specs/
+/.agents/
+AGENTS.md
+/seedext-exercice-data/
+/seedext-exercice-data.zip
+
+# Logs and diagnostics
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+*.heapsnapshot
+*.cpuprofile
+
+# Temporary files and process state
+.temp/
+.tmp/
+/tmp/
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Operating systems and editors
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.openidea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vscode/

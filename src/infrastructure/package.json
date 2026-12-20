@@ -1,0 +1,27 @@
+{
+  "name": "@seedext/infrastructure",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": "./dist/module.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@nestjs/common": "catalog:",
+    "@nestjs/config": "catalog:",
+    "zod": "catalog:",
+    "@nestjs/core": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "@rabelium/cqrs": "catalog:",
+    "pg": "^8.16.0",
+    "neo4j-driver": "^6.3.2"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.0"
+  }
+}

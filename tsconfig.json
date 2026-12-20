@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "node"],
+    "noEmit": true
+  },
+  "exclude": ["src/presentation/web", "**/dist", "**/node_modules"],
+  "include": ["src", "test", "vitest*.ts"]
+}

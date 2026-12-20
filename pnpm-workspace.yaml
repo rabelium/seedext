@@ -1,0 +1,21 @@
+packages:
+  - src
+  - src/infrastructure
+  - src/presentation/*
+  - src/core/*
+autoInstallPeers: false
+catalog:
+  '@rabelium/cqrs': 'git+https://github.com/rabelium/nest-cqrs.git#93f5fa0c75071da007267a9552a8528d1339a300&path:/core'
+  '@rabelium/cqrs-redis': 'git+https://github.com/rabelium/nest-cqrs.git#93f5fa0c75071da007267a9552a8528d1339a300&path:/redis'
+  '@nestjs/common': ^12.7.3
+  '@nestjs/config': ^12.1.1
+  'zod': ^4.6.7
+  '@nestjs/core': ^12.7.3
+  '@nestjs/platform-fastify': ^12.7.3
+  'reflect-metadata': ^0.2.2
+  'rxjs': ^7.8.2
+injectWorkspacePackages: true
+syncInjectedDepsAfterScripts:
+  - build
+allowBuilds:
+  '@nestjs/core': false

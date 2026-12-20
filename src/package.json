@@ -1,0 +1,27 @@
+{
+  "name": "@seedext/setup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@nestjs/common": "catalog:",
+    "@nestjs/config": "catalog:",
+    "zod": "catalog:",
+    "@nestjs/core": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "@rabelium/cqrs": "catalog:",
+    "@rabelium/cqrs-redis": "catalog:",
+    "@seedext/api": "workspace:*",
+    "@seedext/web": "workspace:*",
+    "@seedext/application": "workspace:*",
+    "@seedext/domain": "workspace:*",
+    "@seedext/infrastructure": "workspace:*"
+  }
+}

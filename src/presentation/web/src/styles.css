@@ -1,0 +1,73 @@
+@import 'tailwindcss' source('.');
+@import '@fontsource-variable/geist';
+
+/* Seedext's site palette, with semantic colors for the status page. */
+@theme {
+  --font-sans: 'Geist Variable', sans-serif;
+  --color-navy: #030b26;
+  --color-sky-blue: #06dcff;
+  --color-ice: #9cffff;
+  --color-background: #fafafa;
+  --color-foreground: #080912;
+  --color-card: #fff;
+  --color-card-foreground: var(--color-foreground);
+  --color-primary: #0655ff;
+  --color-primary-foreground: #fafafa;
+  --color-secondary: #edf3ff;
+  --color-secondary-foreground: #164fc8;
+  --color-muted: #f0f0f0;
+  --color-muted-foreground: #526179;
+  --color-accent: #e4edff;
+  --color-accent-foreground: var(--color-navy);
+  --color-destructive: #eb392e;
+  --color-border: #e0e5ef;
+  --color-input: #cdced0;
+  --color-ring: var(--color-primary);
+  --color-success: #22af5c;
+  --color-success-foreground: #116437;
+  --color-error-foreground: #a4251c;
+  --color-banner: #e7efff;
+  --color-banner-end: #c6f5ff;
+  --color-banner-foreground: var(--color-navy);
+  --color-wave: var(--color-primary);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --color-background: #080912;
+      --color-foreground: #fafafa;
+      --color-card: #10131f;
+      --color-secondary: #162443;
+      --color-secondary-foreground: #7fc2f6;
+      --color-muted: #1c2030;
+      --color-muted-foreground: #b1b8cb;
+      --color-accent: #1b2b50;
+      --color-accent-foreground: var(--color-ice);
+      --color-border: #282f43;
+      --color-input: #3c4359;
+      --color-ring: var(--color-sky-blue);
+      --color-success-foreground: #78e9a6;
+      --color-error-foreground: #ffa89f;
+      --color-banner: #0c193e;
+      --color-banner-end: #103c91;
+      --color-banner-foreground: #fafafa;
+      --color-wave: var(--color-ice);
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
