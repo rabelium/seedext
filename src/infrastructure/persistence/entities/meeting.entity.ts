@@ -1,8 +1,8 @@
 import { Check, Column, Entity, ForeignKey, Unique } from 'typeorm';
-import type { ExternalParticipant } from './external-participant.interface.js';
-import { Organization } from './organization.entity.js';
-import { SourceRecord } from './source-record.entity.js';
-import { User } from './user.entity.js';
+import type { ExternalParticipant } from './external-participant.interface';
+import { Organization } from './organization.entity';
+import { SourceRecord } from './source-record.entity';
+import { User } from './user.entity';
 
 @Entity('meetings')
 @Unique(['organizationId', 'id'])

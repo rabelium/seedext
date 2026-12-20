@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
-import { persistenceConfig } from '../configuration/index.js';
+import { persistenceConfig } from '../configuration';
 import {
   Meeting,
   MeetingParticipant,
@@ -10,8 +10,8 @@ import {
   Organization,
   TranscriptTurn,
   User,
-} from './entities/index.js';
-import { FixtureHelper } from './helpers/index.js';
+} from './entities';
+import { FixtureHelper } from './helpers';
 
 @Injectable()
 export class PersistenceService {
@@ -23,21 +23,21 @@ export class PersistenceService {
     private readonly config: ConfigType<typeof persistenceConfig>,
   ) {}
 
-  async ping() {
+  async ping(): Promise<void> {
     await this.source.query('SELECT 1');
   }
 
-  async bootstrap() {
+  async bootstrap(): Promise<void> {
     if (!this.config.bootstrap) return;
     await this.migrate();
     await this.seed();
   }
 
-  private async migrate() {
+  private async migrate(): Promise<void> {
     await this.source.runMigrations();
   }
 
-  private async seed() {
+  private async seed(): Promise<void> {
     const fixtures = await FixtureHelper.load(
       new URL('../../fixtures/', import.meta.url),
     );
@@ -84,7 +84,7 @@ export class PersistenceService {
     );
   }
 
-  async execute(command: string) {
+  async execute(command: string): Promise<boolean | void> {
     switch (command) {
       case 'db:migrate':
         return this.migrate();

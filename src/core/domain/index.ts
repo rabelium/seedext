@@ -1,1 +1,4 @@
-export { DomainModule } from './domain.module.js';
+export { DomainModule } from './domain.module';
+export * from './directory';
+export * from './health';
+export * from './meetings';

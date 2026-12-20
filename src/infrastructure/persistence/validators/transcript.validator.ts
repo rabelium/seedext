@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { transcriptTurnValidator } from './transcript-turn.validator.js';
+import { transcriptTurnValidator } from './transcript-turn.validator';
 
 export const transcriptValidator = z.object({
   meeting_id: z.string(),

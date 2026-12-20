@@ -1,1 +1,1 @@
-export { FixtureHelper } from './fixture.helper.js';
+export { FixtureHelper } from './fixture.helper';

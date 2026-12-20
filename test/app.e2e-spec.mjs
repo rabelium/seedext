@@ -60,11 +60,116 @@ afterAll(async () => {
   await compose('down', '--volumes', '--rmi', 'local');
 }, 60_000);
 
+test('the organization and viewer determine which meetings are visible', async () => {
+  const base =
+    'http://' + (await compose('port', 'app', '3000')) + '/api/organizations';
+  const organizations = await (await fetch(base)).json();
+  assert.deepEqual(
+    organizations.map(({ id }) => id),
+    ['org-tilleul', 'org-trois-rivieres'],
+  );
+
+  const fixtures = new URL('../src/infrastructure/fixtures/', import.meta.url);
+  const users = JSON.parse(
+    await readFile(new URL('users.json', fixtures), 'utf8'),
+  );
+  const meetings = JSON.parse(
+    await readFile(new URL('meetings.json', fixtures), 'utf8'),
+  );
+  for (const organization of organizations) {
+    const url = base + '/' + organization.id + '/users';
+    const members = await (await fetch(url)).json();
+    assert.deepEqual(
+      members,
+      users
+        .filter((user) => user.organization_id === organization.id)
+        .map(({ id, name }) => ({ id, name })),
+    );
+
+    for (const member of members) {
+      const response = await fetch(url + '/' + member.id + '/meetings');
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      const expected = meetings
+        .filter(
+          (meeting) =>
+            meeting.shared_with.includes(member.id) ||
+            (meeting.organization_id === organization.id &&
+              (meeting.owner_id === member.id ||
+                meeting.participant_ids.includes(member.id))),
+        )
+        .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
+        .map((meeting) => ({
+          id: meeting.id,
+          title: meeting.title,
+          organizationName: organizations.find(
+            (org) => org.id === meeting.organization_id,
+          ).name,
+          ownerName: users.find((user) => user.id === meeting.owner_id).name,
+          startedAt: new Date(meeting.started_at).toISOString(),
+          durationMinutes: meeting.duration_minutes,
+          access:
+            meeting.owner_id === member.id
+              ? 'owner'
+              : meeting.participant_ids.includes(member.id)
+                ? 'participant'
+                : 'shared',
+        }));
+      assert.deepEqual(await response.json(), expected, member.id);
+
+      // A caller can request a transcript without ever using the meeting list.
+      for (const { id } of meetings) {
+        const transcript = await fetch(
+          url + '/' + member.id + '/meetings/' + id + '/transcript',
+        );
+        const context = member.id + ' / ' + id;
+        if (!expected.some((meeting) => meeting.id === id)) {
+          assert.equal(transcript.status, 404, context);
+          continue;
+        }
+        assert.equal(transcript.status, 200, context);
+        assert.match(transcript.headers.get('cache-control'), /no-store/);
+        const fixture = JSON.parse(
+          await readFile(
+            new URL('transcripts/' + id + '.json', fixtures),
+            'utf8',
+          ),
+        );
+        assert.deepEqual(
+          await transcript.json(),
+          fixture.turns.map((turn, index) => ({
+            position: index + 1,
+            speaker: turn.speaker,
+            startMs: Math.round(turn.start * 1000),
+            endMs: Math.round(turn.end * 1000),
+            text: turn.text,
+          })),
+          context,
+        );
+      }
+    }
+  }
+
+  for (const user of ['u-103', 'unknown']) {
+    const denied = await fetch(
+      base + '/org-trois-rivieres/users/' + user + '/meetings',
+    );
+    assert.equal(denied.status, 403);
+    const transcript = await fetch(denied.url + '/m-010/transcript');
+    assert.equal(transcript.status, 404);
+  }
+  const viewer = base + '/org-tilleul/users/u-101/meetings/';
+  const hidden = await fetch(viewer + 'm-005/transcript');
+  const missing = await fetch(viewer + 'unknown/transcript');
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await hidden.json(), await missing.json());
+}, 30_000);
+
 test(
   'Compose migrates and seeds on startup without overwriting changes on restart',
   { timeout: 60_000 },
   async () => {
-    assert.equal(await sql('SELECT count(*) FROM migrations'), '1');
+    assert.equal(await sql('SELECT count(*) FROM migrations'), '2');
     assert.equal(
       await sql(`
     SELECT (SELECT count(*) FROM organizations), (SELECT count(*) FROM users),
@@ -72,21 +177,32 @@ test(
       (SELECT count(*) FROM meeting_shares), (SELECT count(DISTINCT meeting_id) FROM transcript_turns),
       (SELECT count(*) FROM transcript_turns)
   `),
-      '2|22|12|44|10|12|1435',
+      '2|22|12|44|11|12|1435',
     );
-    assert.equal(
-      await sql(
-        "SELECT user_id FROM meeting_shares WHERE meeting_id = 'm-010'",
-      ),
-      'u-201',
+    const recipients =
+      "SELECT user_id FROM meeting_shares WHERE meeting_id = 'm-010' ORDER BY user_id";
+    assert.equal(await sql(recipients), 'u-103\nu-201');
+    await assert.rejects(
+      sql(`INSERT INTO meeting_participants (organization_id, meeting_id, user_id)
+        VALUES ('org-trois-rivieres', 'm-010', 'u-103')`),
+      /foreign key constraint/,
     );
-    for (const table of ['meeting_shares', 'meeting_participants']) {
-      await assert.rejects(
-        sql(`INSERT INTO ${table} (organization_id, meeting_id, user_id)
-      VALUES ('org-trois-rivieres', 'm-010', 'u-103')`),
-        /foreign key constraint/,
-      );
-    }
+    await assert.rejects(
+      sql(`INSERT INTO meeting_shares (organization_id, meeting_id, user_id)
+        VALUES ('org-tilleul', 'm-010', 'u-102')`),
+      /foreign key constraint/,
+    );
+    await assert.rejects(
+      sql(`INSERT INTO meeting_shares (organization_id, meeting_id, user_id)
+        VALUES ('org-trois-rivieres', 'm-010', 'unknown')`),
+      /foreign key constraint/,
+    );
+
+    // Simulate an existing database seeded before external sharing was supported.
+    await db('revert');
+    assert.equal(await sql(recipients), 'u-201');
+    await db('migrate');
+    assert.equal(await sql(recipients), 'u-103\nu-201');
     const turns = JSON.parse(
       await sql(`
       SELECT json_object_agg(meeting_id, turns) FROM (
@@ -117,6 +233,22 @@ test(
     }
     await sql("UPDATE meetings SET title = 'Edited' WHERE id = 'm-010'");
     await sql("DELETE FROM meeting_shares WHERE meeting_id = 'm-010'");
+    const base = 'http://' + (await compose('port', 'app', '3000'));
+    const afterRevocation = await fetch(
+      base + '/api/organizations/org-trois-rivieres/users/u-201/meetings',
+    );
+    assert.deepEqual(
+      (await afterRevocation.json()).map(({ id }) => id),
+      ['m-007'],
+    );
+    const revoked = await fetch(afterRevocation.url + '/m-010/transcript');
+    assert.equal(revoked.status, 404);
+    const external =
+      base + '/api/organizations/org-tilleul/users/u-103/meetings';
+    const remaining = await (await fetch(external)).json();
+    assert.equal(remaining.length, 4);
+    assert(!remaining.some((meeting) => meeting.id === 'm-010'));
+    assert.equal((await fetch(external + '/m-010/transcript')).status, 404);
     await compose('restart', 'app');
     await compose('up', '--wait', '--no-deps', 'app');
     assert.equal(
@@ -132,6 +264,8 @@ test(
     assert.equal(await sql('SELECT count(*) FROM transcript_turns'), '1435');
     assert.match(await compose('logs', 'app'), /Inserted 0 of 12/);
     assert.match(await db('seed'), /Inserted 0 of 12/);
+    assert.equal(await sql(recipients), '');
+    await db('revert');
     await db('revert');
     assert.equal(
       await sql(
@@ -143,6 +277,7 @@ test(
     await db('migrate');
     assert.equal(await sql('SELECT count(*) FROM meetings'), '0');
     assert.match(await db('seed'), /Inserted 12 of 12/);
+    assert.equal(await sql(recipients), 'u-103\nu-201');
     assert.equal(await sql('SELECT count(*) FROM transcript_turns'), '1435');
   },
 );
@@ -162,7 +297,12 @@ test(
     const page = await fetch(base);
     assert.equal(page.status, 200);
     const html = await page.text();
-    assert.match(html, /System status/);
+    assert.match(html, /Organization/);
+    assert.match(html, /Meetings/);
+    assert.doesNotMatch(html, /type="search"|role="search"|Search meetings/i);
+    const statusPage = await fetch(base + '/health');
+    assert.equal(statusPage.status, 200);
+    assert.match(await statusPage.text(), /Health checks/);
     const css = html.match(/href="(\/assets\/[^"]+\.css)"/);
     assert(css);
     assert.equal((await fetch(base + css[1])).status, 200);

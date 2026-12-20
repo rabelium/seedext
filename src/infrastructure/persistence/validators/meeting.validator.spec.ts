@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { meetingValidator } from './index.js';
+import { meetingValidator } from './meeting.validator';
 
 const [meeting] = JSON.parse(
   readFileSync(

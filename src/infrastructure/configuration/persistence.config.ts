@@ -1,5 +1,5 @@
 import { registerAs } from '@nestjs/config';
-import { persistenceValidator } from './validators/index.js';
+import { persistenceValidator } from './validators';
 
 export default registerAs('persistence', () => {
   const env = persistenceValidator.parse(process.env);

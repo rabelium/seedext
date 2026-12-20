@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import ts from 'typescript';
 import { spawnSync } from 'node:child_process';
 
@@ -27,16 +27,11 @@ function dependencies(path) {
     .dependencies;
 }
 
-test('source files follow the declaration, validator and helper conventions', () => {
+test('source files follow the project naming and folder conventions', () => {
   const src = join(root, 'src');
-  for (const entry of globSync('**/*.{ts,tsx,mts}', {
+  for (const entry of globSync('**/*.{ts,tsx,mts,mjs}', {
     cwd: src,
-    exclude: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/routeTree.gen.ts',
-      '**/*.spec.ts',
-    ],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/routeTree.gen.ts'],
   })) {
     const source = readFileSync(join(src, entry), 'utf8');
     const file = ts.createSourceFile(entry, source, ts.ScriptTarget.Latest);
@@ -48,6 +43,43 @@ test('source files follow the declaration, validator and helper conventions', ()
       ) {
         assert.equal(basename(dirname(entry)), 'validators', entry);
         assert(entry.endsWith('.validator.ts'), entry);
+      }
+      if (
+        ts.isClassDeclaration(node) &&
+        node.name?.text.endsWith('Controller')
+      ) {
+        assert.equal(
+          dirname(entry),
+          join('presentation', 'api', 'controllers'),
+          entry,
+        );
+        assert(entry.endsWith('.controller.ts'), entry);
+      }
+      if (ts.isClassDeclaration(node) && node.name) {
+        const name = node.name.text;
+        const domain = entry.startsWith(join('core', 'domain') + sep);
+        if (domain) assert(!name.endsWith('Handler'), entry);
+        if (name.endsWith('Handler') || name.endsWith('UseCase')) {
+          const role = name.endsWith('Handler') ? 'handler' : 'use-case';
+          assert.equal(basename(dirname(entry)), role + 's', entry);
+          assert(entry.endsWith('.' + role + '.ts'), entry);
+          const barrel = readFileSync(
+            join(src, dirname(entry), 'index.ts'),
+            'utf8',
+          );
+          assert(barrel.includes(name), entry + ' is missing from its barrel');
+          if (role === 'use-case') {
+            assert(domain, entry);
+            assert(
+              node.members.some(
+                (member) =>
+                  ts.isMethodDeclaration(member) &&
+                  member.name.getText(file) === 'execute',
+              ),
+              entry,
+            );
+          }
+        }
       }
       if (ts.isClassDeclaration(node) && node.name?.text.endsWith('Helper')) {
         assert.equal(basename(dirname(entry)), 'helpers', entry);
@@ -81,35 +113,97 @@ test('source files follow the declaration, validator and helper conventions', ()
       entry + ' declares ' + declarations.join(', '),
     );
 
-    for (const statement of file.statements.filter(ts.isImportDeclaration)) {
-      const spec = statement.moduleSpecifier.text;
+    for (const { fileName: spec } of ts.preProcessFile(source, true, true)
+      .importedFiles) {
       if (!spec.startsWith('.') && !spec.startsWith('@/')) continue;
+      assert.doesNotMatch(
+        spec,
+        /(?:\.[cm]?[jt]sx?|\/index)$/,
+        entry + ' imports ' + spec,
+      );
       const from = dirname(join(src, entry));
       const target = spec.startsWith('@/')
         ? join(src, 'presentation/web/src', spec.slice(2))
         : join(from, spec);
-      if (dirname(target) === from) {
-        assert.notEqual(
-          basename(target),
-          'index.js',
-          entry + ' imports its own barrel',
-        );
-      } else if (existsSync(join(dirname(target), 'index.ts'))) {
-        assert.equal(
-          basename(target),
-          'index.js',
-          entry + ' bypasses a barrel via ' + spec,
-        );
-      }
+      assert.notEqual(target, from, entry + ' imports its own barrel');
+      if (dirname(target) === from || existsSync(join(target, 'index.ts')))
+        continue;
+      assert(
+        !existsSync(join(dirname(target), 'index.ts')),
+        entry + ' bypasses a barrel via ' + spec,
+      );
     }
   }
 });
 
-test('layers only import their own code and declared external dependencies', () => {
+test.each(['domain', 'application'])(
+  '%s code belongs to a business area',
+  (layer) => {
+    const base = join(root, 'src/core', layer);
+    for (const file of globSync('**/*.ts', {
+      cwd: base,
+      exclude: [
+        'dist/**',
+        'node_modules/**',
+        '**/*.spec.ts',
+        'index.ts',
+        layer + '.module.ts',
+      ],
+    })) {
+      const [area, group] = file.split(sep);
+      assert(
+        ![
+          'models',
+          'ports',
+          'use-cases',
+          'handlers',
+          'mappers',
+          'types',
+          'validators',
+        ].includes(area),
+        file,
+      );
+      if (layer === 'application')
+        assert(
+          existsSync(join(root, 'src/core/domain', area, 'index.ts')),
+          file,
+        );
+      assert(existsSync(join(base, area, 'index.ts')), file);
+      if (group === 'index.ts') continue;
+      assert(existsSync(join(base, area, group, 'index.ts')), file);
+      const source = readFileSync(join(base, file), 'utf8');
+      const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+      for (const statement of tree.statements.filter(ts.isImportDeclaration)) {
+        const spec = statement.moduleSpecifier.text;
+        if (!spec.startsWith('.')) continue;
+        const target = relative(base, join(base, dirname(file), spec));
+        if (target.startsWith(area + sep)) continue;
+        assert(
+          target && dirname(target) === '.',
+          file + ' bypasses the public exports of ' + target,
+        );
+        const bindings = statement.importClause?.namedBindings;
+        assert(bindings && ts.isNamedImports(bindings), file);
+        for (const item of bindings.elements) {
+          assert.doesNotMatch(
+            (item.propertyName ?? item.name).text,
+            /(?:Queries|UseCase|Handler)$/,
+            file,
+          );
+        }
+      }
+    }
+  },
+);
+
+test('only application can import another layer, and only the domain', () => {
   for (const role of layers) {
     const dir = join(root, 'src', role);
     const available = dependencies('src/' + role);
+    if (role === 'core/domain')
+      assert(!Object.hasOwn(available, '@rabelium/cqrs'));
     for (const name of Object.keys(available)) {
+      if (role === 'core/application' && name === '@seedext/domain') continue;
       assert(!name.startsWith('@seedext/'), role + ' depends on ' + name);
       assert.notEqual(name, '@rabelium/cqrs-redis');
     }
@@ -125,6 +219,16 @@ test('layers only import their own code and declared external dependencies', () 
     })) {
       const file = join(dir, entry);
       const source = readFileSync(file, 'utf8');
+      if (role === 'core/application') {
+        assert.doesNotMatch(
+          source,
+          /\b(?:EventBus|DirectoryQueries|HealthQueries|MeetingQueries)\b/,
+          file,
+        );
+      }
+      if (role === 'core/domain' && entry !== 'domain.module.ts') {
+        assert.doesNotMatch(source, /@nestjs\//, file);
+      }
       assert.doesNotMatch(
         source,
         /\b(?:CqrsModule|RedisTransport|MemoryTransport|APP_ROLE|CQRS_NAMESPACE|REDIS_\w+)\b/,
@@ -153,6 +257,38 @@ test('layers only import their own code and declared external dependencies', () 
       }
     }
   }
+});
+
+test('presentation queries target application handlers and the domain adapter targets infrastructure handlers', () => {
+  const src = join(root, 'src');
+  const routes = (pattern, expression) =>
+    new Set(
+      globSync(pattern, {
+        cwd: src,
+        exclude: ['**/dist/**', '**/node_modules/**'],
+      }).flatMap((file) =>
+        Array.from(
+          readFileSync(join(src, file), 'utf8').matchAll(expression),
+          (match) => match[1],
+        ),
+      ),
+    );
+  const sent = /\.execute\(\s*'([^']+)'/g;
+  const received = /@QueryHandler\(\s*'([^']+)'/g;
+  const application = routes(
+    'core/application/*/handlers/*.handler.ts',
+    received,
+  );
+  const infrastructure = routes(
+    'infrastructure/**/handlers/*.handler.ts',
+    received,
+  );
+  assert(application.size && infrastructure.size);
+  assert.deepEqual(
+    routes('presentation/api/controllers/*.controller.ts', sent),
+    application,
+  );
+  assert.deepEqual(routes('adapters/*.adapter.ts', sent), infrastructure);
 });
 
 test.each([

@@ -1,5 +1,5 @@
 import { registerAs } from '@nestjs/config';
-import { redisValidator, serverValidator } from './validators/index.js';
+import { redisValidator, serverValidator } from './validators';
 
 export const bootstrapConfig = registerAs('bootstrap', () => {
   const server = serverValidator.parse(process.env);

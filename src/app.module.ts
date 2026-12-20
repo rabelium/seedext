@@ -10,10 +10,17 @@ import { ApplicationModule } from '@seedext/application';
 import { DomainModule } from '@seedext/domain';
 import { InfrastructureModule } from '@seedext/infrastructure';
 import type { serveWeb } from '@seedext/web';
-import type { bootstrapConfig } from './bootstrap.config.js';
+import { InfrastructureQueryAdapter } from './adapters';
+import type { bootstrapConfig } from './bootstrap.config';
 
 @Module({
-  imports: [ApiModule, ApplicationModule, DomainModule, InfrastructureModule],
+  imports: [
+    ApiModule,
+    ApplicationModule.register(
+      DomainModule.register(InfrastructureQueryAdapter),
+    ),
+    InfrastructureModule,
+  ],
 })
 export class AppModule implements BeforeApplicationShutdown {
   web?: Awaited<ReturnType<typeof serveWeb>>;
@@ -32,7 +39,7 @@ export class AppModule implements BeforeApplicationShutdown {
     };
   }
 
-  async beforeApplicationShutdown() {
+  async beforeApplicationShutdown(): Promise<void> {
     await this.web?.close();
   }
 }

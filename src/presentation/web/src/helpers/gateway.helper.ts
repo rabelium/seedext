@@ -12,7 +12,10 @@ const forwarded = [
 ];
 
 export class GatewayHelper {
-  static async forwardToApi(request: Request, apiOrigin: string) {
+  static async forwardToApi(
+    request: Request,
+    apiOrigin: string,
+  ): Promise<Response> {
     const incoming = new URL(request.url);
     // Assign the path separately so even a path beginning with // stays on loopback.
     const target = new URL(apiOrigin);

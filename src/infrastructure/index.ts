@@ -1,2 +1,3 @@
-export { InfrastructureModule } from './infrastructure.module.js';
-export { PersistenceModule, PersistenceService } from './persistence/index.js';
+export { InfrastructureModule } from './infrastructure.module';
+export { PersistenceModule, PersistenceService } from './persistence';
+export type { WorkspaceQueryHandler } from './persistence';

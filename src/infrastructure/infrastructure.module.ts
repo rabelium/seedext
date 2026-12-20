@@ -1,9 +1,9 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { graphConfig } from './configuration/index.js';
-import { GraphService } from './graph.service.js';
-import { InfrastructureHealthHandler } from './infrastructure-health.handler.js';
-import { PersistenceModule, PersistenceService } from './persistence/index.js';
+import { graphConfig } from './configuration';
+import { GraphService } from './graph';
+import { InfrastructureHealthHandler } from './handlers';
+import { PersistenceModule, PersistenceService } from './persistence';
 
 @Module({
   imports: [PersistenceModule, ConfigModule.forFeature(graphConfig)],
@@ -12,7 +12,7 @@ import { PersistenceModule, PersistenceService } from './persistence/index.js';
 export class InfrastructureModule implements OnModuleInit {
   constructor(private readonly persistence: PersistenceService) {}
 
-  async onModuleInit() {
+  async onModuleInit(): Promise<void> {
     await this.persistence.bootstrap();
   }
 }

@@ -1,14 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import type { z } from 'zod';
+import type { Fixtures, MeetingFixture } from '../types';
 import {
   meetingValidator,
   organizationValidator,
   transcriptValidator,
   userValidator,
-} from '../validators/index.js';
+} from '../validators';
 
 export class FixtureHelper {
-  static async load(directory: URL) {
+  static async load(directory: URL): Promise<Fixtures> {
     const [organizations, users, meetings] = await Promise.all([
       this.read(
         new URL('organizations.json', directory),
@@ -17,9 +18,7 @@ export class FixtureHelper {
       this.read(new URL('users.json', directory), userValidator.array()),
       this.read(new URL('meetings.json', directory), meetingValidator.array()),
     ]);
-    const tenants = new Map(
-      users.map((user) => [user.id, user.organization_id]),
-    );
+    const userIds = new Set(users.map((user) => user.id));
 
     return {
       organizations,
@@ -29,7 +28,7 @@ export class FixtureHelper {
       })),
       meetings: await Promise.all(
         meetings.map((meeting) =>
-          this.loadMeeting(directory, meeting, tenants),
+          this.loadMeeting(directory, meeting, userIds),
         ),
       ),
     };
@@ -43,8 +42,8 @@ export class FixtureHelper {
   private static async loadMeeting(
     directory: URL,
     meeting: z.infer<typeof meetingValidator>,
-    tenants: ReadonlyMap<string, string>,
-  ) {
+    userIds: ReadonlySet<string>,
+  ): Promise<MeetingFixture> {
     const transcript = await this.read(
       new URL(meeting.transcript, directory),
       transcriptValidator,
@@ -57,7 +56,10 @@ export class FixtureHelper {
       organizationId: meeting.organization_id,
       meetingId: meeting.id,
     };
-    const sharedWith = this.validShares(meeting, tenants);
+    for (const id of meeting.shared_with) {
+      if (!userIds.has(id))
+        throw new Error(`Unknown user ${id} on ${meeting.id}`);
+    }
 
     return {
       meeting: {
@@ -75,7 +77,7 @@ export class FixtureHelper {
         ...reference,
         userId,
       })),
-      shares: sharedWith.map((userId) => ({ ...reference, userId })),
+      shares: meeting.shared_with.map((userId) => ({ ...reference, userId })),
       turns: transcript.turns.map((turn, index) => ({
         ...reference,
         position: index + 1,
@@ -85,21 +87,5 @@ export class FixtureHelper {
         text: turn.text,
       })),
     };
-  }
-
-  private static validShares(
-    meeting: z.infer<typeof meetingValidator>,
-    tenants: ReadonlyMap<string, string>,
-  ) {
-    return meeting.shared_with.filter((id) => {
-      const tenant = tenants.get(id);
-      if (tenant === undefined)
-        throw new Error(`Unknown user ${id} on ${meeting.id}`);
-      if (tenant === meeting.organization_id) return true;
-      console.warn(
-        `Skipped cross-organization share from ${meeting.id} to ${id}`,
-      );
-      return false;
-    });
   }
 }

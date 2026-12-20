@@ -1,4 +1,4 @@
-import { bootstrapConfig } from './bootstrap.config.js';
+import { bootstrapConfig } from './bootstrap.config';
 
 beforeEach(() => {
   for (const key of [

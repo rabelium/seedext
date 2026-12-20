@@ -1,5 +1,5 @@
 import { registerAs } from '@nestjs/config';
-import { graphValidator } from './validators/index.js';
+import { graphValidator } from './validators';
 
 export default registerAs('graph', () => {
   const env = graphValidator.parse(process.env);

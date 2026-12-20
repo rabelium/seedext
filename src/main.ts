@@ -4,10 +4,10 @@ import { NestFactory } from '@nestjs/core';
 import { ApiModule } from '@seedext/api';
 import { PersistenceModule, PersistenceService } from '@seedext/infrastructure';
 import { serveWeb } from '@seedext/web';
-import { AppModule } from './app.module.js';
-import { bootstrapConfig } from './bootstrap.config.js';
+import { AppModule } from './app.module';
+import { bootstrapConfig } from './bootstrap.config';
 
-async function main() {
+async function main(): Promise<void> {
   // The CQRS module takes a synchronous transport, so load .env first.
   const configModule = await ConfigModule.forRoot();
   const command = process.argv[2];

@@ -1,5 +1,8 @@
 export class HealthHelper {
-  static async measure(this: void, check: { path: string; expected: string }) {
+  static async measure(
+    this: void,
+    check: { path: string; expected: string },
+  ): Promise<{ ok: boolean; ms: number | null }> {
     const start = performance.now();
     try {
       const response = await fetch('/api/health/' + check.path, {

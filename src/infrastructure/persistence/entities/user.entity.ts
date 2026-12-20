@@ -1,6 +1,6 @@
 import { Column, Entity, ForeignKey, Unique } from 'typeorm';
-import { Organization } from './organization.entity.js';
-import { SourceRecord } from './source-record.entity.js';
+import { Organization } from './organization.entity';
+import { SourceRecord } from './source-record.entity';
 
 @Entity('users')
 @Unique(['organizationId', 'id'])

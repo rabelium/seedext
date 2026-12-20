@@ -4,9 +4,15 @@ import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import { HealthController } from './health/index.js';
+import {
+  HealthController,
+  MeetingsController,
+  OrganizationsController,
+} from './controllers';
 
-@Module({ controllers: [HealthController] })
+@Module({
+  controllers: [HealthController, MeetingsController, OrganizationsController],
+})
 export class ApiModule {
   static async start(root: DynamicModule): Promise<NestFastifyApplication> {
     const app = await NestFactory.create<NestFastifyApplication>(

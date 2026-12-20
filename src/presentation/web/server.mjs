@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { serve } from 'srvx';
 import { staticMiddleware } from 'srvx/static';
-import start from './dist/server/server.js';
+import start from '#start-server';
 
 export function serveWeb({ host, port }, apiOrigin) {
   const server = serve({

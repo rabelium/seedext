@@ -1,5 +1,5 @@
 import { Column, Entity } from 'typeorm';
-import { SourceRecord } from './source-record.entity.js';
+import { SourceRecord } from './source-record.entity';
 
 @Entity('organizations')
 export class Organization extends SourceRecord {

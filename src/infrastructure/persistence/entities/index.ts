@@ -1,6 +1,6 @@
-export { Organization } from './organization.entity.js';
-export { User } from './user.entity.js';
-export { Meeting } from './meeting.entity.js';
-export { MeetingParticipant } from './meeting-participant.entity.js';
-export { MeetingShare } from './meeting-share.entity.js';
-export { TranscriptTurn } from './transcript-turn.entity.js';
+export { Organization } from './organization.entity';
+export { User } from './user.entity';
+export { Meeting } from './meeting.entity';
+export { MeetingParticipant } from './meeting-participant.entity';
+export { MeetingShare } from './meeting-share.entity';
+export { TranscriptTurn } from './transcript-turn.entity';

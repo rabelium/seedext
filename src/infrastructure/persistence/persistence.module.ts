@@ -2,9 +2,10 @@ import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, type ConfigType } from '@nestjs/config';
 import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { persistenceConfig } from '../configuration/index.js';
-import * as entities from './entities/index.js';
-import { PersistenceService } from './persistence.service.js';
+import { persistenceConfig } from '../configuration';
+import * as entities from './entities';
+import { WorkspaceQueryHandler } from './handlers';
+import { PersistenceService } from './persistence.service';
 
 const configModule = ConfigModule.forFeature(persistenceConfig);
 
@@ -26,7 +27,7 @@ const configModule = ConfigModule.forFeature(persistenceConfig);
       }),
     }),
   ],
-  providers: [PersistenceService],
+  providers: [PersistenceService, WorkspaceQueryHandler],
   exports: [PersistenceService],
 })
 export class PersistenceModule {}

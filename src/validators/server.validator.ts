@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { hostValidator } from './host.validator.js';
-import { portValidator } from './port.validator.js';
+import { hostValidator } from './host.validator';
+import { portValidator } from './port.validator';
 
 export const serverValidator = z.object({
   CQRS_TRANSPORT: z.enum(['redis', 'memory']).default('redis'),

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { externalParticipantValidator } from './external-participant.validator.js';
+import { externalParticipantValidator } from './external-participant.validator';
 
 export const meetingValidator = z
   .object({

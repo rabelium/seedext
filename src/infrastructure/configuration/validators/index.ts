@@ -1,2 +1,2 @@
-export { persistenceValidator } from './persistence.validator.js';
-export { graphValidator } from './graph.validator.js';
+export { persistenceValidator } from './persistence.validator';
+export { graphValidator } from './graph.validator';

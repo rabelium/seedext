@@ -9,6 +9,9 @@
     "server.d.mts"
   ],
   "exports": "./server.mjs",
+  "imports": {
+    "#start-server": "./dist/server/server.js"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build && tsc --noEmit"

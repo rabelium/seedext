@@ -1,4 +1,4 @@
-export { meetingValidator } from './meeting.validator.js';
-export { organizationValidator } from './organization.validator.js';
-export { transcriptValidator } from './transcript.validator.js';
-export { userValidator } from './user.validator.js';
+export { meetingValidator } from './meeting.validator';
+export { organizationValidator } from './organization.validator';
+export { transcriptValidator } from './transcript.validator';
+export { userValidator } from './user.validator';

@@ -1,1 +1,2 @@
-export { ApiModule } from './api.module.js';
+export { ApiModule } from './api.module';
+export type { WorkspaceQueries } from './types';

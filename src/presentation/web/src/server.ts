@@ -1,5 +1,5 @@
 import start, { createServerEntry } from '@tanstack/react-start/server-entry';
-import { GatewayHelper } from './helpers/index.js';
+import { GatewayHelper } from './helpers';
 
 export default createServerEntry({
   fetch(request, options) {

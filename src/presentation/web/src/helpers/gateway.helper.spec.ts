@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { GatewayHelper } from './gateway.helper.js';
+import { GatewayHelper } from './gateway.helper';
 
 const origin = 'http://127.0.0.1:49152';
 afterEach(() => vi.unstubAllGlobals());

@@ -1,5 +1,5 @@
 import { Check, Column, Entity, ForeignKey, PrimaryColumn } from 'typeorm';
-import { Meeting } from './meeting.entity.js';
+import { Meeting } from './meeting.entity';
 
 @Entity('transcript_turns')
 @ForeignKey(
