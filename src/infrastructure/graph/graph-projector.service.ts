@@ -14,7 +14,7 @@ import {
   Meeting,
 } from '../persistence/entities';
 import { GraphService } from './graph.service';
-import { SimulatedRelationshipsService } from './simulated-relationships.service';
+import { CuratedRelationshipsService } from './curated-relationships.service';
 import type { GraphSnapshot } from './types';
 
 @Injectable()
@@ -27,7 +27,7 @@ export class GraphProjectorService
 
   constructor(
     @InjectDataSource() private readonly db: DataSource,
-    private readonly simulator: SimulatedRelationshipsService,
+    private readonly curated: CuratedRelationshipsService,
     private readonly graph: GraphService,
   ) {}
 
@@ -68,7 +68,7 @@ export class GraphProjectorService
 
   private snapshot(): Promise<GraphSnapshot> {
     return this.db.transaction('REPEATABLE READ', async (db) => {
-      await this.simulator.reconcile(db);
+      await this.curated.reconcile(db);
       const job = await db.findOneByOrFail(GraphOutbox, { singleton: true });
       const meetings = await db
         .createQueryBuilder(Meeting, 'meeting')

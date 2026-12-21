@@ -6,14 +6,22 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import type { DataSource } from 'typeorm';
+import { IsNull, type DataSource } from 'typeorm';
 import {
+  ExtractionAttempt,
   ExtractionRun,
   Meeting,
+  MeetingParticipant,
+  User,
   TranscriptTurn,
 } from '../persistence/entities';
 import { DeadlineHelper } from '../persistence/helpers';
-import type { ExtractionJob, ExtractionResult } from './types';
+import type {
+  ExtractionInput,
+  ExtractionJob,
+  ExtractionResult,
+  ExtractionUsage,
+} from './types';
 import { ExtractionHelper } from './helpers';
 import { TranscriptExtractor } from './transcript-extractor.port';
 
@@ -31,6 +39,13 @@ export class ExtractionWorkerService
   ) {}
 
   onApplicationBootstrap(): void {
+    if (!this.extractor.enabled) {
+      this.logger.log('No active extraction provider in this process.');
+      return;
+    }
+    this.logger.log(
+      `Listening for queued meetings with ${this.extractor.version}.`,
+    );
     this.task = this.run(this.shutdown.signal);
   }
 
@@ -60,16 +75,24 @@ export class ExtractionWorkerService
     const [job] = await this.source.query<ExtractionJob[]>(
       `
       WITH next AS (
-        SELECT meeting_id FROM extraction_runs
-        WHERE status = 'queued'
-           OR (status = 'processing' AND started_at < now() - interval '90 seconds')
-        ORDER BY meeting_id
-        FOR UPDATE SKIP LOCKED LIMIT 1
+        SELECT r.meeting_id FROM extraction_runs r
+        LEFT JOIN extraction_attempts a ON a.meeting_id=r.meeting_id
+          AND a.attempt=r.attempt AND a.outcome IS NULL
+        WHERE r.status = 'queued'
+           OR (r.status = 'processing' AND coalesce(a.updated_at,r.started_at) < now() - interval '90 seconds')
+        ORDER BY r.meeting_id
+        FOR UPDATE OF r SKIP LOCKED LIMIT 1
       ), claimed AS (
         UPDATE extraction_runs r SET status = 'processing',
           started_at = now(), attempt = attempt + 1, provider = $1
         FROM next WHERE r.meeting_id = next.meeting_id
         RETURNING r.meeting_id AS "meetingId", r.attempt
+      ), interrupted AS (
+        UPDATE extraction_attempts a SET outcome='interrupted',updated_at=now()
+        FROM claimed c WHERE a.meeting_id=c."meetingId" AND a.outcome IS NULL
+      ), recorded AS (
+        INSERT INTO extraction_attempts(meeting_id,attempt,provider)
+        SELECT "meetingId",attempt,$1 FROM claimed
       )
       SELECT * FROM claimed
     `,
@@ -78,13 +101,9 @@ export class ExtractionWorkerService
     return job;
   }
 
-  private async process(
-    job: ExtractionJob,
-    shutdown: AbortSignal,
-  ): Promise<void> {
-    const criteria = { ...job, status: 'processing' as const };
+  private async loadInput(meetingId: string): Promise<ExtractionInput> {
     const turns = await this.source.getRepository(TranscriptTurn).find({
-      where: { meetingId: job.meetingId },
+      where: { meetingId },
       order: { position: 'ASC' },
       select: {
         position: true,
@@ -94,54 +113,130 @@ export class ExtractionWorkerService
         text: true,
       },
     });
-    const fingerprint = ExtractionHelper.fingerprint(turns);
     const meeting = await this.source.getRepository(Meeting).findOneOrFail({
-      select: { startedAt: true },
-      where: { id: job.meetingId },
+      select: { startedAt: true, languages: true, externalParticipants: true },
+      where: { id: meetingId },
     });
-    const input = {
-      ...job,
+    const participants = await this.source
+      .createQueryBuilder(User, 'person')
+      .innerJoin(
+        MeetingParticipant,
+        'p',
+        'p.userId=person.id AND p.organizationId=person.organizationId',
+      )
+      .where('p.meetingId = :meetingId', { meetingId })
+      .select('person.name', 'name')
+      .orderBy('person.name')
+      .getRawMany<Pick<User, 'name'>>();
+    return {
+      language: meeting.languages[0] ?? 'fr',
+      participants: [...participants, ...meeting.externalParticipants].map(
+        (person) => person.name,
+      ),
       turns,
-      fingerprint,
       startedAt: meeting.startedAt.toISOString(),
       timeZone: DeadlineHelper.timeZone,
     };
+  }
+
+  // Checkpoint each paid response and renew the lease before the next request.
+  private async checkpoint(
+    job: ExtractionJob,
+    totals: ExtractionUsage,
+  ): Promise<void> {
+    const update = await this.source.getRepository(ExtractionAttempt).update(
+      { ...job, outcome: IsNull() },
+      {
+        ...totals,
+        updatedAt: () => 'now()',
+      },
+    );
+    if (update.affected !== 1) throw new Error('Extraction lease expired');
+  }
+
+  private async extract(
+    job: ExtractionJob,
+    input: ExtractionInput,
+    shutdown: AbortSignal,
+  ): Promise<ExtractionResult> {
+    const totals: ExtractionUsage = {
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedTokens: 0,
+      reasoningTokens: 0,
+    };
+    const items = await this.extractor.extract(
+      input,
+      shutdown,
+      async (usage) => {
+        totals.inputTokens += usage.inputTokens;
+        totals.outputTokens += usage.outputTokens;
+        totals.cachedTokens += usage.cachedTokens;
+        totals.reasoningTokens += usage.reasoningTokens;
+        await this.checkpoint(job, totals);
+      },
+    );
+    shutdown.throwIfAborted();
+    const validated = ExtractionHelper.validate(input, {
+      items,
+      inputTokens: totals.inputTokens,
+      outputTokens: totals.outputTokens,
+    });
+    const deadlines = validated.items.flatMap((item) =>
+      item.type === 'action' && item.deadline ? [item.deadline] : [],
+    );
+    const resolved = await DeadlineHelper.resolve(
+      this.source.manager,
+      deadlines,
+    );
+    if (deadlines.some((deadline) => !resolved.has(deadline))) {
+      throw new Error('Invalid local deadline');
+    }
+    return validated;
+  }
+
+  private async process(
+    job: ExtractionJob,
+    shutdown: AbortSignal,
+  ): Promise<void> {
+    const criteria = { ...job, status: 'processing' as const };
+    let fingerprint: string | null = null;
     let result: ExtractionResult | undefined;
     try {
-      const signal = AbortSignal.any([shutdown, AbortSignal.timeout(60000)]);
-      const output = await this.extractor.extract(input, signal);
-      signal.throwIfAborted();
-      const validated = ExtractionHelper.validate(input, output);
-      const deadlines = validated.items.flatMap((item) =>
-        item.type === 'action' && item.deadline ? [item.deadline] : [],
-      );
-      const resolved = await DeadlineHelper.resolve(
-        this.source.manager,
-        deadlines,
-      );
-      if (deadlines.some((deadline) => !resolved.has(deadline))) {
-        throw new Error('Invalid local deadline');
-      }
-      result = validated;
+      const input = await this.loadInput(job.meetingId);
+      fingerprint = ExtractionHelper.fingerprint(input.turns);
+      result = await this.extract(job, input, shutdown);
     } catch {
-      if (shutdown.aborted) {
-        await this.source.getRepository(ExtractionRun).update(criteria, {
-          status: 'queued',
-          startedAt: null,
-          provider: null,
-        });
-        return;
-      }
-      // Provider exceptions may contain transcript text. Keep them out of logs and responses.
-      this.logger.warn(
-        `Extraction failed for ${job.meetingId} on attempt ${job.attempt}`,
-      );
+      // Never log provider errors, which can include private transcript text.
+      if (!shutdown.aborted)
+        this.logger.warn(
+          `Extraction failed for ${job.meetingId} on attempt ${job.attempt}`,
+        );
     }
-    await this.source.getRepository(ExtractionRun).update(criteria, {
-      status: result ? 'completed' : 'failed',
-      fingerprint,
-      finishedAt: new Date(),
-      result: result ?? null,
+    await this.source.transaction(async (db) => {
+      const interrupted = shutdown.aborted && !result;
+      const outcome = result
+        ? 'completed'
+        : interrupted
+          ? 'interrupted'
+          : 'failed';
+      const updated = await db.update(
+        ExtractionRun,
+        criteria,
+        interrupted
+          ? { status: 'queued', startedAt: null, provider: null }
+          : {
+              status: result ? 'completed' : 'failed',
+              fingerprint,
+              finishedAt: new Date(),
+              result: result ?? null,
+            },
+      );
+      if (updated.affected === 1)
+        await db.update(ExtractionAttempt, job, {
+          outcome,
+          updatedAt: () => 'now()',
+        });
     });
   }
 }

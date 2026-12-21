@@ -11,7 +11,6 @@ export class GetExtractionUseCase {
     return row
       ? new Extraction(
           row.status,
-          row.provider,
           row.items.map((item) => new Item(item)),
         )
       : null;

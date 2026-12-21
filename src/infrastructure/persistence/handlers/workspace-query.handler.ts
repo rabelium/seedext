@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { QueryHandler } from '@rabelium/cqrs';
-import { ItemService } from '../services';
 import type { DataSource, SelectQueryBuilder } from 'typeorm';
+import { extractionConfig } from '../../configuration';
+import { ItemService } from '../services';
 import {
   ExtractionRun,
   Item,
@@ -24,7 +26,16 @@ export class WorkspaceQueryHandler {
   constructor(
     @InjectDataSource() private readonly source: DataSource,
     private readonly items: ItemService,
+    @Inject(extractionConfig.KEY)
+    private readonly extractionSettings: ConfigType<typeof extractionConfig>,
   ) {}
+
+  private get configured(): boolean {
+    return (
+      this.extractionSettings.provider === 'codex' ||
+      Boolean(this.extractionSettings.apiKey)
+    );
+  }
 
   @QueryHandler('store.organizations.list.v1')
   organizations(): Promise<DirectoryRow[]> {
@@ -94,7 +105,9 @@ export class WorkspaceQueryHandler {
       )
       .select('meeting.id', 'id')
       .addSelect(
-        "COALESCE(run.status IN ('queued', 'processing'), false)",
+        this.configured
+          ? "COALESCE(run.status IN ('queued', 'processing'), false)"
+          : 'false',
         'isExtracting',
       )
       .addSelect('COALESCE(counts.actions, 0)', 'actionCount')
@@ -157,9 +170,10 @@ export class WorkspaceQueryHandler {
       .andWhere('meeting.id = :meetingId', { meetingId })
       .innerJoin(ExtractionRun, 'run', 'run.meetingId = meeting.id')
       .select('run.status', 'status')
-      .addSelect('run.provider', 'provider')
       .getRawOne<Omit<ExtractionRow, 'items'>>();
     if (!run) return null;
+    if (!this.configured && run.status !== 'completed')
+      return { status: 'unconfigured', items: [] };
     const items =
       run.status === 'completed'
         ? await this.items.read({ organizationId, userId }, { meetingId })

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, type ConfigType } from '@nestjs/config';
 import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { persistenceConfig } from '../configuration';
+import { extractionConfig, persistenceConfig } from '../configuration';
 import * as entities from './entities';
 import {
   ItemHandler,
@@ -17,6 +17,7 @@ const configModule = ConfigModule.forFeature(persistenceConfig);
 @Module({
   imports: [
     configModule,
+    ConfigModule.forFeature(extractionConfig),
     TypeOrmModule.forRootAsync({
       imports: [configModule],
       inject: [persistenceConfig.KEY],

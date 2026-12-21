@@ -1,9 +1,8 @@
 import { extractionValidator } from '../validators';
 
 export const extractionMapper = extractionValidator
-  .transform(({ status, provider, items }) => ({
+  .transform(({ status, items }) => ({
     status,
-    simulated: provider?.startsWith('simulated-') ?? false,
     items,
   }))
   .nullable();

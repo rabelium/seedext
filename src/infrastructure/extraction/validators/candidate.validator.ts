@@ -1,9 +1,16 @@
 import { z } from 'zod';
 import { deadlineValidator } from './deadline.validator';
 
+// PostgreSQL JSON cannot persist NULs or unpaired UTF-16 surrogates.
+const text = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((value) => !value.includes('\0') && !/\p{Surrogate}/u.test(value));
+
 const common = {
-  summary: z.string().trim().min(1).max(2000),
-  reviewReason: z.string().trim().min(1).nullable(),
+  summary: text.max(2000),
+  reviewReason: text.max(1000).nullable(),
   evidence: z
     .array(z.int().positive())
     .min(1)
@@ -16,7 +23,7 @@ export const candidateValidator = z.discriminatedUnion('type', [
       ...common,
       type: z.literal('action'),
       assignees: z
-        .array(z.string().trim().min(1).max(150))
+        .array(text.max(150))
         .max(30)
         .refine((names) => new Set(names).size === names.length),
       deadline: deadlineValidator.nullable(),

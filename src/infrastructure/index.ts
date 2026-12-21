@@ -6,3 +6,4 @@ export type {
   WorkspaceQueryHandler,
 } from './persistence';
 export type { RelationshipHandler } from './handlers';
+export { CodexWorkerModule } from './codex-worker.module';

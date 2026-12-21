@@ -1,9 +1,9 @@
 import type { TranscriptTurnRow } from '../../persistence/types';
-import type { ExtractionJob } from './extraction-job.type';
 
-export interface ExtractionInput extends ExtractionJob {
+export interface ExtractionInput {
+  participants: readonly string[];
+  language: string;
   startedAt: string;
   timeZone: string;
   turns: readonly TranscriptTurnRow[];
-  fingerprint: string;
 }

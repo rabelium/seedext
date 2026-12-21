@@ -61,7 +61,9 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      SIMULATED_FAILURE_MEETING_ID: ${SIMULATED_FAILURE_MEETING_ID:-}
+      EXTRACTION_PROVIDER: ${EXTRACTION_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
       POSTGRES_BOOTSTRAP: ${POSTGRES_BOOTSTRAP:-true}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: '5432'

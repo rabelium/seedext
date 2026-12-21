@@ -215,18 +215,16 @@ it('returns a transcript with domain turns and preserves the difference between 
   ).resolves.toBeNull();
 });
 
-it('keeps provider details private and distinguishes an empty extraction from a denied read', async () => {
+it('distinguishes an empty extraction from a denied read', async () => {
   const input = { ...viewer, meetingId: meeting.id };
   getExtraction.mockResolvedValue({
     status: 'completed',
-    provider: 'simulated-v2',
     items: [],
   });
   const result = await app.get(GetExtractionUseCase).execute(input);
   expect(result).toBeInstanceOf(Extraction);
   await expect(bus.execute('extraction.get.v1', input)).resolves.toStrictEqual({
     status: 'completed',
-    simulated: true,
     items: [],
   });
   getExtraction.mockResolvedValueOnce(null);
@@ -255,7 +253,6 @@ it('maps extracted records through the same domain items as individual reads', a
   };
   getExtraction.mockResolvedValue({
     status: 'completed',
-    provider: 'simulated-v2',
     items: [record],
   });
   const result = await app.get(GetExtractionUseCase).execute(input);

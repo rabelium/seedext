@@ -1,9 +1,15 @@
-import type { ExtractionInput, ExtractionResult } from './types';
+import type {
+  ExtractionInput,
+  ExtractionResult,
+  ExtractionUsage,
+} from './types';
 
 export abstract class TranscriptExtractor {
   abstract readonly version: string;
+  abstract readonly enabled: boolean;
   abstract extract(
     input: ExtractionInput,
     signal: AbortSignal,
-  ): Promise<ExtractionResult>;
+    recordUsage: (usage: ExtractionUsage) => Promise<void>,
+  ): Promise<ExtractionResult['items']>;
 }

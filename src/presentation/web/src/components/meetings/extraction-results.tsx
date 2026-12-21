@@ -74,6 +74,16 @@ export function ExtractionResults({
         </p>
       </div>
     );
+  if (run.status === 'unconfigured')
+    return (
+      <div role="status" className="space-y-2 p-8 text-center text-sm">
+        <p className="font-medium">AI analysis is paused</p>
+        <p className="text-muted-foreground">
+          You can read the transcript now. Analysis will start once an
+          extraction provider is configured.
+        </p>
+      </div>
+    );
   if (run.status === 'failed')
     return (
       <div role="alert" className="space-y-3 p-8 text-center text-sm">
@@ -101,11 +111,6 @@ export function ExtractionResults({
   const items = run.items.filter((item) => item.type === type);
   return (
     <div className="space-y-3 px-4 py-4 sm:px-8 sm:py-5">
-      {run.simulated && (
-        <p className="text-right text-xs text-muted-foreground">
-          Simulated extraction
-        </p>
-      )}
       <RelationshipPanel
         meetingId={meeting.id}
         meetingsPath={meetingsPath}

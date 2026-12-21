@@ -1,7 +1,6 @@
 import type { Item } from './item.interface';
 
 export interface Extraction {
-  status: 'queued' | 'processing' | 'completed' | 'failed';
-  simulated: boolean;
+  status: 'unconfigured' | 'queued' | 'processing' | 'completed' | 'failed';
   items: Item[];
 }

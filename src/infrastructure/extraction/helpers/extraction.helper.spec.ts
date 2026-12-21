@@ -10,12 +10,11 @@ const turns = [
   },
 ];
 const input = {
-  meetingId: 'demo',
+  participants: ['A'],
+  language: 'en',
   startedAt: '2026-10-19T07:30:00Z',
   timeZone: 'Europe/Paris',
   turns,
-  attempt: 1,
-  fingerprint: ExtractionHelper.fingerprint(turns),
 };
 const item = {
   type: 'action',
@@ -27,10 +26,10 @@ const item = {
 };
 const usage = { inputTokens: 15, outputTokens: 20 };
 
-it('binds replay to the ordered transcript, including the speaker', () => {
+it('binds the fingerprint to the ordered transcript, including the speaker', () => {
   expect(
     ExtractionHelper.fingerprint([{ ...turns[0], speaker: 'B' }]),
-  ).not.toBe(input.fingerprint);
+  ).not.toBe(ExtractionHelper.fingerprint(turns));
 });
 
 it('accepts empty results and unresolved work with an explicit reason', () => {
@@ -51,6 +50,8 @@ it.each([
   { assignees: [] },
   { type: 'decision' },
   { summary: ' ' },
+  { summary: 'Invalid\0text' },
+  { reviewReason: '\uD800' },
   { deadline: ' ' },
   { timing: 'Friday' },
   { deadline: '2026-04-31' },

@@ -10,9 +10,11 @@ function testStack() {
   const project = 'seedext-test-' + randomUUID();
   const env = {
     ...process.env,
-    COMPOSE_FILE: 'compose.yaml',
+    COMPOSE_FILE: 'compose.yaml:test/compose.yaml',
     WEB_PORT: '0',
-    SIMULATED_FAILURE_MEETING_ID: 'm-003',
+    EXTRACTION_PROVIDER: 'openai',
+    OPENAI_API_KEY: 'test-key',
+    OPENAI_MODEL: 'test-model',
     CQRS_TRANSPORT: 'redis',
     CQRS_NAMESPACE: 'seedext_test',
     REDIS_PASSWORD: randomUUID(),
@@ -251,11 +253,22 @@ test(
     }
     const run = await read(owner);
     assert.equal(
-      await sql(`SELECT count(*) FROM extraction_runs WHERE provider='simulated-v2'
-      AND (result->>'inputTokens')::int = 0 AND (result->>'outputTokens')::int = 0`),
+      await sql(`SELECT count(*) FROM extraction_runs WHERE provider='openai-v1:test-model'
+      AND (result->>'inputTokens')::int > 0 AND (result->>'outputTokens')::int > 0`),
       '12',
     );
-    assert.equal(run.simulated, true);
+    assert(!Object.hasOwn(run, 'provider'));
+    assert.equal(
+      await sql(`SELECT outcome,input_tokens,output_tokens,cached_tokens,reasoning_tokens
+      FROM extraction_attempts WHERE meeting_id='m-003' ORDER BY attempt`),
+      'failed|100|50|10|5\ncompleted|100|50|10|5',
+    );
+    assert.equal(
+      await sql(`SELECT input_tokens>100 AND input_tokens=(result->>'inputTokens')::int
+        AND output_tokens=(result->>'outputTokens')::int AND cached_tokens=input_tokens/10
+        FROM extraction_attempts JOIN extraction_runs USING(meeting_id,attempt) WHERE meeting_id='m-004'`),
+      't',
+    );
     assert.equal(run.items[0].type, 'decision');
     assert.match(run.items[0].summary, /30 novembre 2026/);
     assert(!Object.hasOwn(run.items[0], 'deadline'));
@@ -294,14 +307,16 @@ test(
     );
     assert.deepEqual(empty, {
       status: 'completed',
-      simulated: true,
       items: [],
     });
 
     // Simulate a process killed mid-run, then confirm only the abandoned job is reclaimed.
-    await sql(
-      "UPDATE extraction_runs SET status='processing',started_at=now()-interval '2 minutes',result=NULL WHERE meeting_id='m-001'",
-    );
+    await sql(`
+      UPDATE extraction_runs SET status='processing',started_at=now()-interval '2 minutes',finished_at=NULL,result=NULL
+        WHERE meeting_id='m-001';
+      UPDATE extraction_attempts SET outcome=NULL,updated_at=now()-interval '2 minutes'
+        WHERE meeting_id='m-001' AND attempt=1;
+    `);
     await vi.waitFor(
       async () =>
         assert.equal(
@@ -311,6 +326,11 @@ test(
           'completed|2',
         ),
       { interval: 400, timeout: 9000 },
+    );
+    assert.equal(
+      await sql(`SELECT outcome,input_tokens FROM extraction_attempts
+       WHERE meeting_id='m-001' ORDER BY attempt`),
+      'interrupted|100\ncompleted|100',
     );
     assert.equal(
       await sql(
@@ -678,7 +698,7 @@ test(
       base + 'org-tilleul/users/u-102/meetings/m-003/extraction';
     await vi.waitFor(
       async () => {
-        // The simulator fails this meeting once, even when running this test alone.
+        // The test endpoint fails this meeting once, even when running this test alone.
         const { status } = await read(extraction);
         if (status === 'failed') {
           assert.equal(
@@ -746,11 +766,14 @@ test(
     );
     // The stand-up has no new actions. Its progress is visible only to readers of both meetings.
     const project = (user) => read(path(user, 'm-007', 'org-trois-rivieres'));
-    assert(
-      (await project('u-210')).some(
-        (link) => link.kind === 'UPDATES' && link.source.meetingId === 'm-008',
-      ),
+    const report = (await project('u-210')).find(
+      (link) => link.kind === 'UPDATES' && link.source.meetingId === 'm-008',
     );
+    assert.equal(
+      report.target.summary,
+      'Mettre à jour et transmettre le calendrier du déploiement.',
+    );
+    assert.match(report.reason, /verify/i);
     assert(
       !(await project('u-201')).some(
         (link) => link.source.meetingId === 'm-008',
@@ -869,6 +892,23 @@ test(
     }
     await compose('stop', 'neo4j');
     try {
+      // The named external assignee in this imported call is missing from the roster.
+      const target = base + '/items/' + suggestion.target.itemId;
+      assert.equal((await (await fetch(target)).json()).review, 'pending');
+      assert.equal(
+        (
+          await fetch(target, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              version: 1,
+              review: 'confirmed',
+              assignees: ['Stéphane Roche'],
+            }),
+          })
+        ).status,
+        204,
+      );
       const corrected = await fetch(
         base + '/items/' + suggestion.source.itemId,
         {
@@ -962,7 +1002,7 @@ test(
     const source = owner + '/meetings/m-003/extraction';
     await vi.waitFor(
       async () => {
-        // This test also runs alone, with the simulator's first attempt set to fail.
+        // This test also runs alone, with the first provider call for m-003 set to fail.
         const { status } = await get(source);
         if (status === 'failed')
           assert.equal(await write(source + '/retry', 'POST'), 202);
@@ -1187,7 +1227,7 @@ test(
   { timeout: 60_000 },
   async () => {
     const migrations = Number(await sql('SELECT count(*) FROM migrations'));
-    assert.equal(migrations, 7);
+    assert.equal(migrations, 8);
     assert.equal(
       await sql(`
     SELECT (SELECT count(*) FROM organizations), (SELECT count(*) FROM users),
@@ -1224,6 +1264,7 @@ test(
       { timeout: 15000, interval: 500 },
     );
     const before = await sql(identities);
+    await db('revert');
     await db('revert');
     await sql(`
       UPDATE extraction_runs SET provider='simulated-v1',

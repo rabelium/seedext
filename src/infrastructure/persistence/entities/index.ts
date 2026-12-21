@@ -13,3 +13,4 @@ export { ItemShare } from './item-share.entity';
 export { ItemRelation } from './item-relation.entity';
 export { RelationReview } from './relation-review.entity';
 export { GraphOutbox } from './graph-outbox.entity';
+export { ExtractionAttempt } from './extraction-attempt.entity';

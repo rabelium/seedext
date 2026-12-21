@@ -2,8 +2,8 @@ import type { Item } from '../../items';
 
 export class Extraction {
   constructor(
-    readonly status: 'queued' | 'processing' | 'completed' | 'failed',
-    readonly provider: string | null,
+    readonly status:
+      'unconfigured' | 'queued' | 'processing' | 'completed' | 'failed',
     readonly items: readonly Item[],
   ) {
     if (status !== 'completed' && items.length)
