@@ -33,7 +33,8 @@ export class WorkspaceQueryHandler {
   private get configured(): boolean {
     return (
       this.extractionSettings.provider === 'codex' ||
-      Boolean(this.extractionSettings.apiKey)
+      (this.extractionSettings.provider === 'openai' &&
+        Boolean(this.extractionSettings.apiKey))
     );
   }
 

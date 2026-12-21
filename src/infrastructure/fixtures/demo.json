@@ -1,0 +1,234 @@
+{
+  "m-001": {
+    "fingerprint": "59f7100635145d5f17785510e662060480cc41997be70575a97663c187fd1ff0",
+    "result": {"profile": {"topics": ["Diagnostic logistique", "Visites d’entrepôts", "Exports ERP", "Coûts de transport", "Atelier client"], "entities": ["Groupe Albane", "Rouen", "Le Mans", "Tours", "Hugo Lemaire", "Inès Benali", "Léa Fontaine", "Théo Marchand"], "overview": "Le premier point hebdomadaire de la mission Albane fixe le calendrier du diagnostic logistique, les visites d’entrepôts, la collecte des données et l’organisation de l’atelier client."}, "inputTokens": 11969, "outputTokens": 1101, "items": [
+      {"type": "decision", "summary": "Scinder le diagnostic logistique en deux lots : livrer le volet entrepôts le lundi 16 novembre 2026 et le volet transport aval début décembre 2026.", "evidence": [1, 6, 8], "reviewReason": null},
+      {"type": "action", "summary": "Confirmer au client le découpage du diagnostic en deux lots et leur calendrier.", "deadline": null, "evidence": [6, 8], "assignees": ["Hugo Lemaire"], "reviewReason": null},
+      {"type": "decision", "summary": "Limiter les visites aux entrepôts de Rouen, du Mans et de Tours et traiter les trois autres par questionnaire.", "evidence": [11], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer le questionnaire aux six responsables d’entrepôt, y compris ceux des sites visités.", "deadline": "2026-10-08T23:59", "evidence": [12, 14, 15], "assignees": ["Inès Benali"], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer à Paul Nguyen un courriel d’introduction avec Léa Fontaine en copie.", "deadline": "2026-10-05T23:59", "evidence": [18], "assignees": ["Hugo Lemaire"], "reviewReason": null},
+      {"type": "action", "summary": "Appeler Paul Nguyen dès réception du courriel d’introduction et obtenir les exports ERP couvrant toute l’année 2025 pour les mouvements de stock, les lignes de commande et les réceptions.", "deadline": "2026-10-07T23:59", "evidence": [16, 18, 19], "assignees": ["Léa Fontaine"], "reviewReason": null},
+      {"type": "action", "summary": "Adapter la grille d’analyse des coûts de transport aux livraisons sur chantier et la présenter au prochain point hebdomadaire.", "deadline": "2026-10-12T23:59", "evidence": [20, 22, 23], "assignees": ["Théo Marchand"], "reviewReason": null},
+      {"type": "action", "summary": "Appeler Bernard Collin pour confirmer la salle et l’horaire de l’atelier client.", "deadline": "2026-10-06T23:59", "evidence": [24], "assignees": ["Hugo Lemaire"], "reviewReason": null},
+      {"type": "decision", "summary": "Consacrer deux heures à la revue des processus du client le jeudi 8 octobre 2026 avec Hugo Lemaire, Inès Benali et Théo Marchand. Léa Fontaine poursuit le travail sur les données.", "evidence": [24, 26, 27], "reviewReason": null},
+      {"type": "decision", "summary": "Enregistrer l’atelier du jeudi 8 octobre 2026 sous réserve de l’accord du client.", "evidence": [24, 28, 29], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-001", "source": 5, "targetMeetingId": "m-001", "target": 6, "kind": "BLOCKS", "evidence": [18, 19], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-001", "source": 2, "targetMeetingId": "m-001", "target": 1, "kind": "RESULTS_FROM", "evidence": [6, 8], "reason": null, "observation": null, "proposal": null}
+    ]
+  },
+  "m-002": {
+    "fingerprint": "0adf8742f8446eec0686b01606ce582fed415dfc7e266ca31c2cc89dcdf1f023",
+    "result": {"profile": {"topics": ["Questionnaire entrepôts", "Exports ERP", "Grille des coûts de transport", "Compte rendu d’atelier", "Visites d’entrepôt"], "entities": ["Albane", "Rouen", "Le Mans", "Tours", "Orléans", "Paul Nguyen", "Bernard Collin", "Inès Benali"], "overview": "Le point hebdomadaire Albane fait le suivi du questionnaire, des exports ERP et du compte rendu d’atelier, valide la grille des coûts de transport et organise les visites d’entrepôt."}, "inputTokens": 13279, "outputTokens": 1061, "items": [
+      {"type": "action", "summary": "Appeler les responsables d’entrepôt de Tours et d’Orléans pour relancer le questionnaire.", "deadline": "2026-10-13T23:59", "evidence": [2, 3, 4], "assignees": ["Inès Benali"], "reviewReason": null},
+      {"type": "action", "summary": "Rappeler Paul Nguyen à son retour mardi matin au sujet des exports ERP.", "deadline": "2026-10-13T23:59", "evidence": [6, 9, 10], "assignees": ["Léa Fontaine"], "reviewReason": null},
+      {"type": "action", "summary": "Saisir Bernard Collin si les exports ERP ne sont toujours pas reçus mercredi soir.", "deadline": null, "evidence": [5, 9], "assignees": ["Hugo Lemaire"], "reviewReason": null},
+      {"type": "decision", "summary": "Valider la structure de la grille des coûts de transport et la figer. Elle comprend le coût au kilomètre, le coût à la palette et un volet livraison sur chantier qui intègre le temps d’attente, relevé sur les lettres de voiture lorsqu’il est indiqué et estimé avec les transporteurs sinon. Les tarifs 2026 restent à intégrer.", "evidence": [11, 13, 14, 15], "reviewReason": null},
+      {"type": "action", "summary": "Intégrer les tarifs 2026 des transporteurs à la grille des coûts.", "deadline": "2026-10-16T23:59", "evidence": [15], "assignees": ["Théo Marchand"], "reviewReason": null},
+      {"type": "action", "summary": "Fixer avec le responsable de l’entrepôt de Rouen la date de la visite prévue la semaine du 19 octobre 2026.", "deadline": null, "evidence": [19], "assignees": ["Hugo Lemaire"], "reviewReason": null},
+      {"type": "decision", "summary": "Commencer les visites par Rouen la semaine du 19 octobre 2026, avec Hugo Lemaire et Théo Marchand. Confier la visite du Mans à Inès Benali.", "evidence": [19, 20, 21, 22], "reviewReason": null},
+      {"type": "action", "summary": "Examiner les dates possibles pour la visite du Mans une fois la date de Rouen fixée.", "deadline": null, "evidence": [19, 21, 22], "assignees": ["Inès Benali"], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-002", "source": 6, "targetMeetingId": "m-002", "target": 8, "kind": "BLOCKS", "evidence": [19, 21, 22], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-002", "source": 8, "targetMeetingId": "m-002", "target": 7, "kind": "RESULTS_FROM", "evidence": [21, 22], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-002", "source": null, "targetMeetingId": "m-001", "target": 4, "kind": "UPDATES", "evidence": [2], "reason": null, "observation": "Le questionnaire a été envoyé jeudi aux six responsables. Quatre réponses sont arrivées, celles de Tours et d’Orléans restent attendues.", "proposal": "completed"},
+      {"sourceMeetingId": "m-002", "source": null, "targetMeetingId": "m-001", "target": 6, "kind": "UPDATES", "evidence": [6, 8, 10], "reason": "La nouvelle échéance annoncée pour les exports est le 14 octobre 2026.", "observation": "Léa a joint Paul Nguyen mardi et attend toujours les exports. Son adjointe ne peut pas lancer l’extraction. Léa vise mercredi au plus tard pour les fichiers.", "proposal": null},
+      {"sourceMeetingId": "m-002", "source": null, "targetMeetingId": "m-001", "target": 7, "kind": "UPDATES", "evidence": [11, 14, 15], "reason": null, "observation": "Théo a présenté la grille adaptée aux livraisons sur chantier et Hugo l’a validée. Les tarifs 2026 restent à intégrer.", "proposal": "completed"},
+      {"sourceMeetingId": "m-002", "source": null, "targetMeetingId": "m-004", "target": 36, "kind": "UPDATES", "evidence": [16, 17], "reason": "L’estimation pour le compte rendu dépasse l’échéance initiale et reste sans garantie.", "observation": "Inès rédige le compte rendu à partir de l’enregistrement et estime pouvoir l’avoir vers le milieu de la semaine du 19 octobre, sans garantie.", "proposal": null}
+    ]
+  },
+  "m-003": {
+    "fingerprint": "1e0dad138fc326dc2939c3a919a9e0368214141d8e7f2f0515ef284ce065b51f",
+    "result": {"profile": {"topics": ["Calendrier du diagnostic", "Tarifs de transport", "Exports ERP", "Questionnaires", "Visites d’entrepôts"], "entities": ["Albane", "Bernard Collin", "Hugo Lemaire", "Inès Benali", "Léa Fontaine", "Théo Marchand", "Rouen", "Tours"], "overview": "Le point hebdomadaire de la mission Albane fixe la remise d’un rapport unique au 30 novembre et fait le point sur les tarifs, les exports ERP, les questionnaires et les visites d’entrepôts."}, "inputTokens": 13295, "outputTokens": 1477, "items": [
+      {"type": "decision", "summary": "Abandonner le découpage du diagnostic en deux lots et livrer un rapport unique couvrant les entrepôts et le transport le lundi 30 novembre 2026, pour le comité de direction du 3 décembre 2026.", "evidence": [1, 3], "reviewReason": null},
+      {"type": "action", "summary": "Refaire le planning du diagnostic en un seul lot et l’envoyer à l’équipe.", "deadline": "2026-10-21T23:59", "evidence": [7, 8], "assignees": ["Théo Marchand"], "reviewReason": null},
+      {"type": "action", "summary": "Prévenir Camille du décalage de la facturation de novembre lié au passage à un livrable unique.", "deadline": "2026-10-19T23:59", "evidence": [3, 9], "assignees": ["Hugo Lemaire"], "reviewReason": null},
+      {"type": "action", "summary": "Nettoyer et consolider les trois fichiers d’exports ERP en tenant compte des changements de codes articles en cours d’année.", "deadline": "2026-10-23T23:59", "evidence": [11, 13], "assignees": ["Léa Fontaine"], "reviewReason": null},
+      {"type": "decision", "summary": "Reporter la visite de l’entrepôt de Tours en novembre 2026, avant le 15 novembre.", "evidence": [19, 20, 21], "reviewReason": null},
+      {"type": "action", "summary": "Trouver une date pour la visite de l’entrepôt de Tours en novembre 2026, avant le 15 novembre.", "deadline": null, "evidence": [20, 21], "assignees": ["Hugo Lemaire"], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-003", "source": 6, "targetMeetingId": "m-004", "target": 37, "kind": "BLOCKS", "evidence": [21], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-003", "source": 2, "targetMeetingId": "m-003", "target": 1, "kind": "RESULTS_FROM", "evidence": [3, 7, 8], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-003", "source": 3, "targetMeetingId": "m-003", "target": 1, "kind": "RESULTS_FROM", "evidence": [3, 9], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-003", "source": 6, "targetMeetingId": "m-003", "target": 5, "kind": "RESULTS_FROM", "evidence": [20, 21], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-003", "source": 1, "targetMeetingId": "m-001", "target": 1, "kind": "SUPERSEDES", "evidence": [3, 4], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-003", "source": null, "targetMeetingId": "m-001", "target": 6, "kind": "UPDATES", "evidence": [10, 11], "reason": "Les exports ont été reçus après l’échéance prévue.", "observation": "Léa Fontaine a reçu tous les exports ERP le jeudi 15 octobre, en trois fichiers.", "proposal": null},
+      {"sourceMeetingId": "m-003", "source": null, "targetMeetingId": "m-002", "target": 1, "kind": "UPDATES", "evidence": [14], "reason": null, "observation": "Inès Benali a appelé Tours et Orléans, qui ont répondu mardi 13 octobre.", "proposal": "completed"},
+      {"sourceMeetingId": "m-003", "source": null, "targetMeetingId": "m-002", "target": 5, "kind": "UPDATES", "evidence": [6], "reason": "L’intégration se poursuit au-delà de l’échéance prévue.", "observation": "Quatre tarifs sur six sont intégrés et les deux derniers sont attendus le mardi 20 octobre.", "proposal": null},
+      {"sourceMeetingId": "m-003", "source": null, "targetMeetingId": "m-002", "target": 6, "kind": "UPDATES", "evidence": [17], "reason": null, "observation": "La visite de Rouen est fixée au jeudi 22 octobre.", "proposal": "completed"},
+      {"sourceMeetingId": "m-003", "source": null, "targetMeetingId": "m-002", "target": 8, "kind": "UPDATES", "evidence": [17, 18], "reason": null, "observation": "Inès Benali indique le mardi 27 octobre pour la visite du Mans.", "proposal": null},
+      {"sourceMeetingId": "m-003", "source": null, "targetMeetingId": "m-004", "target": 36, "kind": "UPDATES", "evidence": [15, 16], "reason": "Le compte rendu est toujours en cours après l’échéance prévue.", "observation": "Inès Benali a traité la moitié de l’enregistrement de l’atelier.", "proposal": null}
+    ]
+  },
+  "m-004": {
+    "fingerprint": "9bc17c450fdea5c8497f2aabf87e34f76e51166ca0cdc780caea9c8c12601a6e",
+    "result": {"profile": {"topics": ["Réception et rendez-vous aux quais", "Stocks, reliquats et traçabilité", "Préparation, planification et reporting", "Transport et suivi des livraisons", "Retours et échanges fournisseurs"], "entities": ["Groupe Albane", "Rouen", "Le Mans", "Tours", "Orléans", "Bernard Collin", "Sylvie Mercier", "Claire Besnard"], "overview": "L’atelier du Groupe Albane fixe le périmètre du diagnostic logistique et les suites à donner sur les opérations d’entrepôt, le transport, le suivi des livraisons et les échanges fournisseurs."}, "inputTokens": 77185, "outputTokens": 3587, "items": [
+      {"type": "decision", "summary": "Remplacer la fiche papier de contrôle qualité à réception par une saisie sur terminal, en commençant par Rouen.", "evidence": [63, 64], "reviewReason": null},
+      {"type": "action", "summary": "Fournir un chiffrage du développement de l’écran de saisie du contrôle qualité à réception sur terminal.", "deadline": "2026-10-31T23:59", "evidence": [65, 66], "assignees": ["Claire Besnard"], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer les taux d’erreur de préparation des commandes au détail par entrepôt pour 2025.", "deadline": "2026-10-16T23:59", "evidence": [148, 149], "assignees": ["Sylvie Mercier"], "reviewReason": null},
+      {"type": "decision", "summary": "Supprimer le second filmage des palettes complètes au quai, sauf pour les produits fragiles.", "evidence": [176, 177], "reviewReason": null},
+      {"type": "decision", "summary": "Retenir comme priorité numéro un du système d’information l’interface automatique entre l’ERP et le portail du transporteur de messagerie.", "evidence": [224, 231, 232], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer les contrats des six transporteurs à Théo Marchand pour sa grille de coûts.", "deadline": "2026-10-12T23:59", "evidence": [260, 261], "assignees": ["Bernard Collin"], "reviewReason": null},
+      {"type": "action", "summary": "Communiquer le nombre de retours clients par motif sur les douze derniers mois.", "deadline": "2026-10-21T23:59", "evidence": [318, 319, 857, 858, 859], "assignees": ["Claire Besnard"], "reviewReason": null},
+      {"type": "decision", "summary": "Cibler l’inventaire tournant sur les produits à forte rotation dès novembre 2026.", "evidence": [373, 374], "reviewReason": null},
+      {"type": "action", "summary": "Dresser l’état du parc de palettes consignées chez les dix plus gros clients.", "deadline": "2026-11-30T23:59", "evidence": [432, 433], "assignees": ["Bernard Collin"], "reviewReason": null},
+      {"type": "decision", "summary": "Retenir le principe d’un outil en ligne de prise de rendez-vous aux quais, à cadrer dans le diagnostic, en commençant par un seul site.", "evidence": [482, 488, 489], "reviewReason": null},
+      {"type": "action", "summary": "Proposer le cahier des charges de l’outil de prise de rendez-vous aux quais avec le premier lot du diagnostic.", "deadline": null, "evidence": [488, 490, 491], "assignees": [], "reviewReason": "Hugo Lemaire engage l’équipe, mais ne précise pas qui rédigera le cahier des charges."},
+      {"type": "action", "summary": "Vérifier la validité des habilitations des caristes à Tours avant la visite du site.", "deadline": null, "evidence": [532, 548], "assignees": ["Sylvie Mercier"], "reviewReason": null},
+      {"type": "decision", "summary": "Remettre en stock les chutes de découpe de plus d’un mètre sous un code article dédié, au plus tôt lors de la montée de version prévue en février 2027.", "evidence": [597, 602, 603], "reviewReason": null},
+      {"type": "action", "summary": "Analyser la rentabilité des kits chantier à partir des exports du client.", "deadline": null, "evidence": [604, 631, 632], "assignees": ["Inès Benali"], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer la note de 2019 sur les transferts entre agences.", "deadline": "2026-10-12T23:59", "evidence": [661, 688, 689], "assignees": ["Bernard Collin"], "reviewReason": null},
+      {"type": "decision", "summary": "Annuler les reliquats de plus de trente jours après avoir averti le client, en commençant par un seul site.", "evidence": [710, 716, 717], "reviewReason": null},
+      {"type": "decision", "summary": "Retenir comme contrainte pour toutes les recommandations de ne pas ajouter de saisie aux opérateurs.", "evidence": [727, 728], "reviewReason": null},
+      {"type": "decision", "summary": "Étudier les prévisions saisonnières dans le diagnostic et différer l’arbitrage.", "evidence": [718, 743, 744], "reviewReason": null},
+      {"type": "action", "summary": "Rapprocher un échantillon de 200 factures de transport des lettres de voiture correspondantes.", "deadline": "2026-10-31T23:59", "evidence": [774], "assignees": ["Théo Marchand"], "reviewReason": null},
+      {"type": "decision", "summary": "Mettre en place sans attendre le rapport trois indicateurs mensuels par transporteur : ponctualité, casse et litiges.", "evidence": [800, 801], "reviewReason": null},
+      {"type": "decision", "summary": "Inscrire la casse en entrepôt parmi les sujets à analyser et attendre les chiffres avant de décider d’une modification de la saisie.", "evidence": [804, 822, 829, 830], "reviewReason": null},
+      {"type": "decision", "summary": "Exclure les habilitations des caristes du périmètre du diagnostic et laisser ce sujet aux ressources humaines.", "evidence": [855, 856], "reviewReason": null},
+      {"type": "decision", "summary": "Exclure la maintenance des chariots du diagnostic.", "evidence": [884, 885], "reviewReason": null},
+      {"type": "decision", "summary": "Exclure le recours à l’intérim du diagnostic à la suite de la renégociation du contrat-cadre.", "evidence": [909, 910], "reviewReason": null},
+      {"type": "decision", "summary": "Reprendre la planification des équipes dans le diagnostic et différer l’arbitrage.", "evidence": [911, 936, 937], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer les plannings de septembre des trois sites prévus pour les visites.", "deadline": "2026-10-09T23:59", "evidence": [938, 939], "assignees": ["Sylvie Mercier"], "reviewReason": null},
+      {"type": "decision", "summary": "Bloquer la préparation lorsque le lot scanné ne correspond pas à la commande, sans attendre le rapport.", "evidence": [966, 967], "reviewReason": null},
+      {"type": "decision", "summary": "Exclure les opérations promotionnelles du diagnostic.", "evidence": [992, 993], "reviewReason": null},
+      {"type": "decision", "summary": "Traiter dans le rapport la mesure des délais réels par fournisseur pour les commandes spéciales hors stock, après collecte des chiffres.", "evidence": [995, 1013, 1020, 1021], "reviewReason": null},
+      {"type": "action", "summary": "Extraire les commandes spéciales hors stock de 2025 avec leur délai réel.", "deadline": "2026-10-14T23:59", "evidence": [995, 1022, 1023], "assignees": ["Claire Besnard"], "reviewReason": null},
+      {"type": "action", "summary": "Présenter les écrans utilisés par les opérateurs pour les échanges informatisés avec les fournisseurs lors de la visite à Rouen.", "deadline": null, "evidence": [1024, 1040, 1041], "assignees": ["Claire Besnard"], "reviewReason": null},
+      {"type": "decision", "summary": "Viser le raccordement des quinze fournisseurs suivants aux échanges informatisés en 2027.", "evidence": [1024, 1049, 1050], "reviewReason": null},
+      {"type": "action", "summary": "Organiser en novembre 2026 un échange avec deux clients chantier sur leurs attentes concernant le portail de suivi des livraisons.", "deadline": null, "evidence": [1070, 1079, 1080], "assignees": ["Bernard Collin"], "reviewReason": null},
+      {"type": "decision", "summary": "Reprendre le reporting hebdomadaire des entrepôts lorsque les données seront disponibles et différer l’arbitrage sur les indicateurs.", "evidence": [1100, 1107, 1108], "reviewReason": null},
+      {"type": "decision", "summary": "Écarter la gestion des déchets du diagnostic logistique.", "evidence": [1132, 1133], "reviewReason": null},
+      {"type": "action", "summary": "Rédiger le compte rendu de l’atelier à partir de l’enregistrement et le transmettre aux participants.", "deadline": "2026-10-18T23:59", "evidence": [1139], "assignees": ["Inès Benali"], "reviewReason": null},
+      {"type": "action", "summary": "Confirmer par courriel les dates des visites de Rouen, du Mans et de Tours.", "deadline": null, "evidence": [1141], "assignees": ["Hugo Lemaire"], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-004", "source": 6, "targetMeetingId": "m-001", "target": 7, "kind": "BLOCKS", "evidence": [260, 261], "reason": "Théo dit avoir besoin des contrats pour sa grille de coûts, sans préciser si ces pièces sont nécessaires à son adaptation aux livraisons sur chantier.", "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-004", "source": 2, "targetMeetingId": "m-004", "target": 1, "kind": "RESULTS_FROM", "evidence": [63, 64, 65, 66], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-004", "source": 11, "targetMeetingId": "m-004", "target": 10, "kind": "RESULTS_FROM", "evidence": [488, 489, 490, 491], "reason": "Confirm the linked items and review this relationship.", "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-004", "source": 26, "targetMeetingId": "m-004", "target": 25, "kind": "RESULTS_FROM", "evidence": [936, 937, 938, 939], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-004", "source": 30, "targetMeetingId": "m-004", "target": 29, "kind": "RESULTS_FROM", "evidence": [1020, 1021, 1022, 1023], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-004", "source": 36, "targetMeetingId": "m-001", "target": 10, "kind": "RESULTS_FROM", "evidence": [3, 4, 1139], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-004", "source": 37, "targetMeetingId": "m-001", "target": 3, "kind": "RESULTS_FROM", "evidence": [1141], "reason": null, "observation": null, "proposal": null}
+    ]
+  },
+  "m-005": {
+    "fingerprint": "feb10d38e2f64ad76598147a9564e4844805d34390535dd06c6cd5e20281a98b",
+    "result": {"profile": {"topics": ["Aménagement du poste", "Télétravail", "Pré-reprise", "Rémunération", "Évolution vers un poste senior"], "entities": ["Sophie Garnier", "Théo Marchand", "Hugo", "Camille", "Albane", "Rouen", "Sécurité sociale"], "overview": "Sophie Garnier et Théo Marchand conviennent d’un aménagement temporaire du poste, préparent la reprise et discutent d’une proposition salariale à soumettre au comité de direction."}, "inputTokens": 11882, "outputTokens": 944, "items": [
+      {"type": "action", "summary": "Envoyer le certificat directement au médecin du travail.", "deadline": null, "evidence": [10, 11], "assignees": ["Théo Marchand"], "reviewReason": "Sophie Garnier demande l’envoi à Théo Marchand, qui ne confirme pas qu’il s’en chargera."},
+      {"type": "decision", "summary": "Accorder à Théo Marchand trois jours de télétravail par semaine et limiter ses déplacements en voiture du lundi 19 octobre 2026 jusqu’à son opération du 12 janvier 2027.", "evidence": [4, 12, 13, 14], "reviewReason": null},
+      {"type": "action", "summary": "Formaliser par écrit l’aménagement temporaire du poste sans en mentionner le motif.", "deadline": null, "evidence": [12, 14], "assignees": ["Sophie Garnier"], "reviewReason": null},
+      {"type": "decision", "summary": "L’employeur accepte le principe d’un mi-temps thérapeutique au retour de Théo Marchand, sous réserve de la décision prise avec son médecin et la Sécurité sociale.", "evidence": [15, 16], "reviewReason": null},
+      {"type": "action", "summary": "Organiser une visite de pré-reprise avec le médecin du travail en février 2027 pour examiner les modalités du retour.", "deadline": null, "evidence": [15, 16], "assignees": ["Sophie Garnier"], "reviewReason": null},
+      {"type": "decision", "summary": "Traiter séparément l’aménagement du poste et la demande d’augmentation de Théo Marchand.", "evidence": [17, 18], "reviewReason": null},
+      {"type": "action", "summary": "Transmettre à Camille, avant le comité de direction du 20 octobre 2026, la demande de Théo Marchand de passer à 58 000 € brut annuels et la contre-proposition de 54 500 € brut annuels, avec une prime de 2 000 € à la livraison d’Albane et un passage senior à réexaminer en juin 2027.", "deadline": "2026-10-19T23:59", "evidence": [18, 19, 22, 23, 24], "assignees": ["Sophie Garnier"], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-005", "source": 3, "targetMeetingId": "m-005", "target": 2, "kind": "RESULTS_FROM", "evidence": [12, 13, 14], "reason": null, "observation": null, "proposal": null}
+    ]
+  },
+  "m-006": {
+    "fingerprint": "1ca299ef3073620fd1d681c17eb396f94653672b4f9bc1d342aa6315e9d5e464",
+    "result": {"profile": {"topics": ["Appel d’offres Harwich", "Répartition des honoraires", "Recrutement senior", "Rémunération", "Facturation d’Albane"], "entities": ["Port of Harwich", "Albane", "Londres", "Théo Marchand", "Sarah Whitfield", "Antoine Perrin", "Karim Haddad", "Sophie Garnier"], "overview": "Le comité fixe les modalités de l’offre commune pour le Port of Harwich, ouvre un poste de consultant senior, statue sur la rémunération de Théo Marchand et fait le point sur le calendrier d’Albane."}, "inputTokens": 11439, "outputTokens": 874, "items": [
+      {"type": "action", "summary": "Envoyer à Sarah Whitfield la contribution au projet d’offre pour le Port of Harwich, avec deux références tirées des missions de l’an dernier, en excluant Albane.", "deadline": "2026-10-23T23:59", "evidence": [4, 5, 13], "assignees": ["Karim Haddad"], "reviewReason": null},
+      {"type": "decision", "summary": "Sarah Whitfield pilote l’offre commune pour le Port of Harwich. La répartition des honoraires est de 60 % pour son équipe et de 40 % pour l’autre équipe.", "evidence": [6, 8, 9], "reviewReason": null},
+      {"type": "action", "summary": "Confirmer par courriel à Sarah Whitfield le pilotage de l’offre commune et la répartition des honoraires convenue.", "deadline": "2026-10-20T23:59", "evidence": [6, 8, 9, 10, 11], "assignees": ["Antoine Perrin"], "reviewReason": null},
+      {"type": "action", "summary": "Transmettre trois références portuaires britanniques pour l’offre commune.", "deadline": "2026-10-31T23:59", "evidence": [12], "assignees": ["Sarah Whitfield"], "reviewReason": null},
+      {"type": "decision", "summary": "Ouvrir un seul poste de consultant senior, indépendamment de l’issue de l’appel d’offres Harwich.", "evidence": [15, 16, 18, 19], "reviewReason": null},
+      {"type": "action", "summary": "Publier l’annonce pour le poste de consultant senior avant le 30 octobre.", "deadline": "2026-10-29T23:59", "evidence": [18, 19], "assignees": ["Antoine Perrin"], "reviewReason": null},
+      {"type": "decision", "summary": "Porter la rémunération de Théo Marchand à 54 500, lui accorder une prime de 2 000 à la livraison d’Albane et réexaminer son passage au niveau senior en juin.", "evidence": [21, 23, 24], "reviewReason": null},
+      {"type": "action", "summary": "Annoncer à Théo Marchand la décision sur sa rémunération, sa prime et le réexamen de son passage au niveau senior.", "deadline": "2026-10-25T23:59", "evidence": [21, 23, 25], "assignees": ["Sophie Garnier"], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-006", "source": 3, "targetMeetingId": "m-006", "target": 2, "kind": "RESULTS_FROM", "evidence": [6, 8, 9, 10, 11], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-006", "source": 6, "targetMeetingId": "m-006", "target": 5, "kind": "RESULTS_FROM", "evidence": [18, 19], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-006", "source": 8, "targetMeetingId": "m-006", "target": 7, "kind": "RESULTS_FROM", "evidence": [21, 23, 24, 25], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-006", "source": null, "targetMeetingId": "m-003", "target": 3, "kind": "UPDATES", "evidence": [26], "reason": null, "observation": "Camille confirme qu’Hugo l’a prévenue du rapport unique prévu le 30 novembre et du report de la facture de novembre à décembre.", "proposal": "completed"}
+    ]
+  },
+  "m-007": {
+    "fingerprint": "3dd893de36f28f2c49884df48f23e02ffd095a86d35a0dd4d2122775d904a85b",
+    "result": {"profile": {"topics": ["Planning de mise en production", "Recette métier", "Périmètre de la V1", "Sécurité", "Budget"], "entities": ["Espace adhérent", "Sinistra", "Amandine Royer", "Hélène Moreau", "Julien Petit", "Marc Delattre", "Olivier Besson", "Pierre Aubert"], "overview": "Le comité de pilotage de l’Espace adhérent reporte la mise en production au 7 décembre, réduit le périmètre de la V1 et fixe les prochaines échéances pour le backlog, le test d’intrusion et le chiffrage du surcoût."}, "inputTokens": 11962, "outputTokens": 779, "items": [
+      {"type": "decision", "summary": "Reporter la mise en production de l’Espace adhérent du 16 novembre au 7 décembre 2026 avec un périmètre réduit.", "evidence": [7, 11], "reviewReason": null},
+      {"type": "action", "summary": "Mettre à jour et diffuser le planning de l’Espace adhérent.", "deadline": "2026-10-09T23:59", "evidence": [12, 13], "assignees": ["Julien Petit"], "reviewReason": null},
+      {"type": "decision", "summary": "Retirer la signature électronique du périmètre de la V1 et la reporter à la V2.", "evidence": [16], "reviewReason": null},
+      {"type": "action", "summary": "Organiser deux ateliers avec les métiers et livrer un backlog priorisé pour le reste du périmètre de la V1.", "deadline": "2026-10-13T23:59", "evidence": [17], "assignees": ["Amandine Royer"], "reviewReason": null},
+      {"type": "action", "summary": "Passer la commande du test d’intrusion cette semaine et faire démarrer le test avant le 30 octobre 2026.", "deadline": "2026-10-29T23:59", "evidence": [24], "assignees": ["Pierre Aubert"], "reviewReason": null},
+      {"type": "action", "summary": "Chiffrer le surcoût lié au décalage de trois semaines pour le comité du 3 novembre.", "deadline": "2026-11-03T23:59", "evidence": [28, 29, 30], "assignees": ["Olivier Besson"], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-007", "source": 2, "targetMeetingId": "m-007", "target": 1, "kind": "RESULTS_FROM", "evidence": [11, 12], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-007", "source": 5, "targetMeetingId": "m-007", "target": 1, "kind": "RESULTS_FROM", "evidence": [11, 22, 24], "reason": null, "observation": null, "proposal": null}
+    ]
+  },
+  "m-008": {
+    "fingerprint": "accd68d0b4f76b7ded42fa73d14ec20f80f5c241909548f277ca545c49e215d5",
+    "result": {"profile": {"topics": ["Formulaire de déclaration", "Suivi de dossier", "Planning", "Environnement de recette"], "entities": ["Espace adhérent", "Clara Dumont", "Yann Le Goff", "Amandine Royer", "Julien Petit"], "overview": "L’équipe Espace adhérent fait le point sur le formulaire de déclaration, la relecture des récits de suivi de dossier, le planning et la disponibilité de l’environnement de recette."}, "inputTokens": 11728, "outputTokens": 222, "items": []},
+    "links": [
+      {"sourceMeetingId": "m-008", "source": null, "targetMeetingId": "m-007", "target": 2, "kind": "UPDATES", "evidence": [6], "reason": null, "observation": "Julien Petit travaille sur le planning comme prévu et ne signale aucun élément nouveau.", "proposal": null}
+    ]
+  },
+  "m-009": {
+    "fingerprint": "b17157a99432d69e6182ea6d2a1a247776da34a7acfaa8c665639d9a03cc0b09",
+    "result": {"profile": {"topics": ["Disponibilité contractuelle", "Pénalités et rapport d’incident", "Environnement de recette", "Prix du renouvellement", "Réversibilité des données"], "entities": ["Sinistra", "Espace adhérent", "Julien Carpentier", "Marc Delattre", "Nadia Cherif", "Stéphane Roche"], "overview": "La revue trimestrielle du contrat Sinistra porte sur l’écart de disponibilité, les difficultés de l’environnement de recette et les conditions du renouvellement."}, "inputTokens": 11817, "outputTokens": 877, "items": [
+      {"type": "action", "summary": "Vérifier le calcul des pénalités de disponibilité selon la formule de l’annexe 4.", "deadline": null, "evidence": [8, 9], "assignees": [], "reviewReason": "La vérification est jugée nécessaire, mais aucun responsable n’est désigné."},
+      {"type": "action", "summary": "Vérifier où en est le rapport définitif sur l’incident du 14 septembre.", "deadline": null, "evidence": [10, 11, 12, 13], "assignees": ["Stéphane Roche"], "reviewReason": null},
+      {"type": "action", "summary": "Communiquer à Stéphane Roche le niveau de service attendu pour l’environnement de recette.", "deadline": null, "evidence": [19, 20], "assignees": [], "reviewReason": "Marc Delattre annonce une réponse collective sans préciser qui la transmettra."},
+      {"type": "action", "summary": "Préparer une proposition chiffrée pour inclure l’environnement de recette dans le contrat au renouvellement, une fois le niveau de service attendu communiqué.", "deadline": null, "evidence": [17, 18, 19, 20], "assignees": ["Stéphane Roche"], "reviewReason": "Stéphane Roche propose de préparer le chiffrage sous condition et la commande du chiffrage reste à confirmer."},
+      {"type": "action", "summary": "Faire le point avec le service juridique sur la réversibilité du contrat, notamment sur la récupération des données.", "deadline": null, "evidence": [28, 29, 30], "assignees": [], "reviewReason": "Le point est évoqué sans responsable désigné ni engagement ferme."},
+      {"type": "action", "summary": "Examiner la possibilité de dissocier le module de signature électronique du prix de renouvellement.", "deadline": null, "evidence": [25, 26, 31, 32], "assignees": ["Stéphane Roche"], "reviewReason": "Stéphane Roche propose d’examiner cette possibilité et Nadia Cherif accueille favorablement l’offre, sans engagement ferme."},
+      {"type": "action", "summary": "Recontacter Stéphane Roche pour convenir de la prochaine réunion.", "deadline": null, "evidence": [33, 34, 35], "assignees": [], "reviewReason": "Nadia Cherif annonce une reprise de contact au nom du groupe sans préciser qui s’en chargera."}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-009", "source": 3, "targetMeetingId": "m-009", "target": 4, "kind": "BLOCKS", "evidence": [19, 20], "reason": "Confirm the linked items and review this relationship.", "observation": null, "proposal": null}
+    ]
+  },
+  "m-010": {
+    "fingerprint": "3bde8363263745ed78b60dade0261c24964358174316e24d074da1de213d9c46",
+    "result": {"profile": {"topics": ["Contrat Sinistra", "Responsabilité contractuelle", "Conformité RGPD", "Litige Ferrand"], "entities": ["Sinistra", "Ferrand", "CNIL", "Bruno Lacroix", "Mathilde Renaud", "Nadia Cherif", "Élodie Vasseur", "Hélène"], "overview": "Le point juridique traite de la responsabilité contractuelle de Sinistra, de la mise en conformité RGPD du contrat et de la réponse à la proposition de transaction dans le litige Ferrand."}, "inputTokens": 11389, "outputTokens": 813, "items": [
+      {"type": "decision", "summary": "Pour le contrat Sinistra, refuser le plafond de responsabilité à 50 % du montant annuel, demander le maintien à 100 % et demander le déplafonnement en cas de violation de données. Soumettre cette position à la direction générale avant de la communiquer à Sinistra.", "evidence": [2, 4, 5], "reviewReason": null},
+      {"type": "action", "summary": "Faire valider par la direction générale la position sur le plafond de responsabilité avant toute communication écrite à Sinistra.", "deadline": null, "evidence": [4, 5], "assignees": ["Bruno Lacroix"], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer à Élodie Vasseur la dernière version signée des annexes du contrat Sinistra.", "deadline": "2026-10-19T23:59", "evidence": [6, 7, 8], "assignees": ["Nadia Cherif"], "reviewReason": null},
+      {"type": "action", "summary": "Rédiger et envoyer à Sinistra, avant le 30 octobre 2026, un avenant comprenant une clause de sous-traitance conforme à l’article 28 du RGPD, la liste des sous-traitants ultérieurs, la localisation des données et un délai de notification des violations de 48 heures.", "deadline": "2026-10-29T23:59", "evidence": [12, 14], "assignees": ["Élodie Vasseur"], "reviewReason": null},
+      {"type": "action", "summary": "Mettre à jour la fiche sinistres du registre des traitements pour y inscrire Sinistra comme sous-traitant.", "deadline": "2026-10-23T23:59", "evidence": [15], "assignees": ["Mathilde Renaud"], "reviewReason": null},
+      {"type": "decision", "summary": "Dans le litige Ferrand, ne conclure aucune transaction avant l’expertise contradictoire du 12 novembre 2026.", "evidence": [17, 20], "reviewReason": null},
+      {"type": "action", "summary": "Adresser à l’avocat de Ferrand une réponse d’attente sans montant, en indiquant que la décision sur une éventuelle transaction attendra l’expertise.", "deadline": null, "evidence": [20, 21, 22], "assignees": ["Élodie Vasseur"], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-010", "source": 2, "targetMeetingId": "m-010", "target": 1, "kind": "RESULTS_FROM", "evidence": [4, 5], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-010", "source": 7, "targetMeetingId": "m-010", "target": 6, "kind": "RESULTS_FROM", "evidence": [20, 21, 22], "reason": null, "observation": null, "proposal": null}
+    ]
+  },
+  "m-011": {
+    "fingerprint": "78890bc9bf31d3d74303f68a39f9f69dbc6d081438e57db82cc68ff4232c99b4",
+    "result": {"profile": {"topics": ["Déploiements en recette", "Critères d’acceptation", "Démonstration au comité de pilotage", "Environnements de test", "Organisation du sprint"], "entities": ["Amandine Royer", "Clara Dumont", "Julien Carpentier", "Julien Petit", "Yann Le Goff", "Hélène"], "overview": "La rétrospective du sprint 14 fait le point sur le backlog V1, la recette et les retours des gestionnaires, puis fixe des actions pour le prochain sprint et le comité de pilotage ainsi que de nouvelles règles de fonctionnement."}, "inputTokens": 11439, "outputTokens": 745, "items": [
+      {"type": "action", "summary": "Reprendre avec deux gestionnaires les critères d’acceptation d’au moins six récits du prochain sprint et les livrer avant la réunion de planification du sprint.", "deadline": "2026-10-27T23:59", "evidence": [11, 12, 13], "assignees": ["Julien Carpentier"], "reviewReason": null},
+      {"type": "action", "summary": "Automatiser les déploiements en recette d’ici la fin du sprint, le 6 novembre.", "deadline": "2026-11-06T23:59", "evidence": [6, 14, 15, 16], "assignees": ["Yann Le Goff"], "reviewReason": null},
+      {"type": "action", "summary": "Préparer une démonstration du parcours complet pour le comité de pilotage du 3 novembre.", "deadline": null, "evidence": [17, 19], "assignees": ["Julien Petit"], "reviewReason": null},
+      {"type": "action", "summary": "Fournir à Julien Petit un jeu de données propre pour la démonstration du comité de pilotage.", "deadline": null, "evidence": [17, 19, 20], "assignees": ["Yann Le Goff"], "reviewReason": null},
+      {"type": "action", "summary": "Relancer l’éditeur au sujet du deuxième environnement de test.", "deadline": null, "evidence": [21, 22, 24], "assignees": [], "reviewReason": "L’attribution mentionne seulement « Julien » et deux participants portent ce prénom."},
+      {"type": "decision", "summary": "Limiter à deux le nombre de tickets en cours par personne.", "evidence": [27, 28, 29, 30], "reviewReason": null},
+      {"type": "decision", "summary": "Déplacer le point quotidien de 9 h à 9 h 15 à partir du lundi 26 octobre 2026.", "evidence": [31, 33], "reviewReason": null}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-011", "source": 4, "targetMeetingId": "m-011", "target": 3, "kind": "BLOCKS", "evidence": [19, 20], "reason": null, "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-011", "source": null, "targetMeetingId": "m-007", "target": 4, "kind": "UPDATES", "evidence": [3], "reason": null, "observation": "Le backlog de la V1 est priorisé et les métiers ont tranché sur 41 récits.", "proposal": null}
+    ]
+  },
+  "m-012": {
+    "fingerprint": "866202e5b8986e2c910f99efa4dc0086b245f160796405a6f02faf9bfb5de0ff",
+    "result": {"profile": {"topics": ["Dossiers bloqués", "Routage des déclarations", "Réaffectation manuelle", "Revue du SLA"], "entities": ["Fatou Diallo", "M. Charpentier", "Stéphane Roche", "Mme Chérif", "Mutuelle des Trois Rivières", "Sinistre A"], "overview": "L’appel porte sur une quarantaine de déclarations de dégâts des eaux bloquées, le correctif de routage, la réaffectation manuelle des dossiers et la prise en compte de l’incident dans le SLA."}, "inputTokens": 11499, "outputTokens": 835, "items": [
+      {"type": "action", "summary": "Mettre en production le correctif de routage des dossiers de dégâts des eaux.", "deadline": "2026-10-05T23:59", "evidence": [2, 11, 12, 13], "assignees": ["Stéphane Roche"], "reviewReason": "Stéphane Roche se présente par son nom complet dans l’appel importé et son nom est absent de la liste des participants."},
+      {"type": "action", "summary": "Fournir l’export du formulaire à M. Charpentier après l’appel.", "deadline": "2026-10-01T23:59", "evidence": [1, 16, 17], "assignees": ["Fatou Diallo"], "reviewReason": null},
+      {"type": "action", "summary": "Envoyer à Stéphane Roche la liste des dossiers bloqués avec leurs numéros de déclaration dans l’après-midi.", "deadline": "2026-10-01T23:59", "evidence": [1, 2, 15, 16], "assignees": [], "reviewReason": "L’engagement est attribuable à M. Charpentier, dont le prénom n’est pas indiqué et qui ne figure pas dans la liste des participants."},
+      {"type": "action", "summary": "Réaffecter manuellement les dossiers bloqués dès réception de la liste des numéros de déclaration, le 2 octobre au matin si la liste arrive le 1er octobre.", "deadline": "2026-10-02T23:59", "evidence": [2, 15, 18], "assignees": ["Stéphane Roche"], "reviewReason": "Stéphane Roche se présente par son nom complet dans l’appel importé et son nom est absent de la liste des participants."},
+      {"type": "action", "summary": "Soulever en revue de contrat avec Mme Chérif la question de la prise en compte de l’incident dans le calcul du SLA.", "deadline": null, "evidence": [19, 20, 21], "assignees": [], "reviewReason": "Fatou Diallo s’engage au nom du groupe sans préciser qui soulèvera la question."}
+    ]},
+    "links": [
+      {"sourceMeetingId": "m-012", "source": 2, "targetMeetingId": "m-012", "target": 3, "kind": "BLOCKS", "evidence": [15, 16, 17], "reason": "Confirm the linked items and review this relationship.", "observation": null, "proposal": null},
+      {"sourceMeetingId": "m-012", "source": 3, "targetMeetingId": "m-012", "target": 4, "kind": "BLOCKS", "evidence": [15, 16, 18], "reason": "Confirm the linked items and review this relationship.", "observation": null, "proposal": null}
+    ]
+  }
+}

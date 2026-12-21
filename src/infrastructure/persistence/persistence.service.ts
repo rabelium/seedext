@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
-import { persistenceConfig } from '../configuration';
+import { extractionConfig, persistenceConfig } from '../configuration';
 import {
   ExtractionRun,
   Meeting,
@@ -12,7 +12,7 @@ import {
   TranscriptTurn,
   User,
 } from './entities';
-import { FixtureHelper } from './helpers';
+import { DemoSnapshotHelper, FixtureHelper } from './helpers';
 
 @Injectable()
 export class PersistenceService {
@@ -22,6 +22,8 @@ export class PersistenceService {
     @InjectDataSource() private readonly source: DataSource,
     @Inject(persistenceConfig.KEY)
     private readonly config: ConfigType<typeof persistenceConfig>,
+    @Inject(extractionConfig.KEY)
+    private readonly extraction: ConfigType<typeof extractionConfig>,
   ) {}
 
   async ping(): Promise<void> {
@@ -39,9 +41,12 @@ export class PersistenceService {
   }
 
   private async seed(): Promise<void> {
-    const fixtures = await FixtureHelper.load(
-      new URL('../../fixtures/', import.meta.url),
-    );
+    const directory = new URL('../../fixtures/', import.meta.url);
+    const fixtures = await FixtureHelper.load(directory);
+    const demo =
+      this.extraction.provider === 'demo'
+        ? await DemoSnapshotHelper.load(directory, fixtures.meetings)
+        : undefined;
     const inserted = await this.source.transaction(async (db) => {
       await db
         .createQueryBuilder()
@@ -76,8 +81,14 @@ export class PersistenceService {
           await db.insert(MeetingParticipant, participants);
         if (shares.length) await db.insert(MeetingShare, shares);
         if (turns.length) await db.insert(TranscriptTurn, turns);
-        await db.insert(ExtractionRun, { meetingId: meeting.id });
+        if (!demo) await db.insert(ExtractionRun, { meetingId: meeting.id });
         count++;
+      }
+      if (demo && count) {
+        // A cross-meeting snapshot must never attach to unrelated existing items.
+        if (count !== fixtures.meetings.length)
+          throw new Error('The demo snapshot requires a fresh database');
+        await DemoSnapshotHelper.restore(db, demo);
       }
       return count;
     });

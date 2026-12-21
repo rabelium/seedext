@@ -1469,7 +1469,29 @@ test(
     assert.match(await db('status'), /\[ \] InitialMeetings/);
     await db('migrate');
     assert.equal(await sql('SELECT count(*) FROM meetings'), '0');
-    assert.match(await db('seed'), /Inserted 12 of 12/);
+
+    // Replay the public demo on an empty schema, without calling the provider.
+    const demo = (...args) =>
+      compose(
+        'exec',
+        '-T',
+        '-e',
+        'EXTRACTION_PROVIDER=demo',
+        'app',
+        'node',
+        'dist/main.js',
+        ...args,
+      );
+    assert.match(await demo('db:seed'), /Inserted 12 of 12/);
+    const report = JSON.parse(await demo('evaluate'));
+    assert.equal(report.meetings, 12);
+    assert.equal(report.items, 108);
+    assert.equal(report.links, 41);
+    assert.equal(report.checks.relationships.passed, 9);
+    assert.equal(report.usage.attempts, 0);
+    const originalIds = await sql(identities);
+    assert.match(await demo('db:seed'), /Inserted 0 of 12/);
+    assert.equal(await sql(identities), originalIds);
     assert.equal(await sql(recipients), 'u-103\nu-201');
     assert.equal(await sql('SELECT count(*) FROM transcript_turns'), '1435');
   },
