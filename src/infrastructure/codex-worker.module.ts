@@ -4,6 +4,7 @@ import { codexConfig } from './configuration';
 import {
   CodexExtractorService,
   ExtractionWorkerService,
+  RelationshipDetectionService,
   TranscriptExtractor,
 } from './extraction';
 import { PersistenceModule } from './persistence';
@@ -13,6 +14,7 @@ import { PersistenceModule } from './persistence';
   imports: [PersistenceModule, ConfigModule.forFeature(codexConfig)],
   providers: [
     ExtractionWorkerService,
+    RelationshipDetectionService,
     { provide: TranscriptExtractor, useClass: CodexExtractorService },
   ],
 })

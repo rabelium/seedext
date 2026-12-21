@@ -19,6 +19,7 @@ export interface RelationshipRecord {
     type: 'action' | 'decision';
     summary: string;
   };
+  evidenceMeetingId: string;
   evidence: number[];
   reason: string | null;
   sourceStatus: ActionWork['status'] | null;

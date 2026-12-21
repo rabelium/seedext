@@ -10,6 +10,7 @@ export const relationshipValidator = z.object({
       type: endpointValidator.shape.type.nullable(),
     }),
     target: endpointValidator,
+    evidenceMeetingId: z.string(),
     evidence: z.array(z.int().positive()).min(1),
   }),
   dependency: z

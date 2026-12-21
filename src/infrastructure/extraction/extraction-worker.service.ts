@@ -23,6 +23,7 @@ import type {
   ExtractionUsage,
 } from './types';
 import { ExtractionHelper } from './helpers';
+import { RelationshipDetectionService } from './relationship-detection.service';
 import { TranscriptExtractor } from './transcript-extractor.port';
 
 @Injectable()
@@ -36,6 +37,7 @@ export class ExtractionWorkerService
   constructor(
     @InjectDataSource() private readonly source: DataSource,
     private readonly extractor: TranscriptExtractor,
+    private readonly relationships: RelationshipDetectionService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -62,6 +64,24 @@ export class ExtractionWorkerService
           await this.process(job, signal);
           continue;
         }
+        const detection = await this.relationships.claim();
+        if (detection) {
+          try {
+            await this.relationships.process(detection, signal, (usage) =>
+              this.checkpoint(detection, 'relationships', usage),
+            );
+          } catch {
+            if (!signal.aborted)
+              this.logger.warn(
+                'Relationship detection failed for ' +
+                  detection.meetingId +
+                  ' on attempt ' +
+                  detection.attempt,
+              );
+            await this.relationships.fail(detection, signal.aborted);
+          }
+          continue;
+        }
       } catch {
         this.logger.warn('Extraction queue unavailable. Retrying shortly.');
       }
@@ -77,7 +97,7 @@ export class ExtractionWorkerService
       WITH next AS (
         SELECT r.meeting_id FROM extraction_runs r
         LEFT JOIN extraction_attempts a ON a.meeting_id=r.meeting_id
-          AND a.attempt=r.attempt AND a.outcome IS NULL
+          AND a.stage='items' AND a.attempt=r.attempt AND a.outcome IS NULL
         WHERE r.status = 'queued'
            OR (r.status = 'processing' AND coalesce(a.updated_at,r.started_at) < now() - interval '90 seconds')
         ORDER BY r.meeting_id
@@ -89,7 +109,7 @@ export class ExtractionWorkerService
         RETURNING r.meeting_id AS "meetingId", r.attempt
       ), interrupted AS (
         UPDATE extraction_attempts a SET outcome='interrupted',updated_at=now()
-        FROM claimed c WHERE a.meeting_id=c."meetingId" AND a.outcome IS NULL
+        FROM claimed c WHERE a.meeting_id=c."meetingId" AND a.stage='items' AND a.outcome IS NULL
       ), recorded AS (
         INSERT INTO extraction_attempts(meeting_id,attempt,provider)
         SELECT "meetingId",attempt,$1 FROM claimed
@@ -142,10 +162,11 @@ export class ExtractionWorkerService
   // Checkpoint each paid response and renew the lease before the next request.
   private async checkpoint(
     job: ExtractionJob,
+    stage: ExtractionAttempt['stage'],
     totals: ExtractionUsage,
   ): Promise<void> {
     const update = await this.source.getRepository(ExtractionAttempt).update(
-      { ...job, outcome: IsNull() },
+      { ...job, stage, outcome: IsNull() },
       {
         ...totals,
         updatedAt: () => 'now()',
@@ -173,7 +194,7 @@ export class ExtractionWorkerService
         totals.outputTokens += usage.outputTokens;
         totals.cachedTokens += usage.cachedTokens;
         totals.reasoningTokens += usage.reasoningTokens;
-        await this.checkpoint(job, totals);
+        await this.checkpoint(job, 'items', totals);
       },
     );
     shutdown.throwIfAborted();
@@ -233,10 +254,14 @@ export class ExtractionWorkerService
             },
       );
       if (updated.affected === 1)
-        await db.update(ExtractionAttempt, job, {
-          outcome,
-          updatedAt: () => 'now()',
-        });
+        await db.update(
+          ExtractionAttempt,
+          { ...job, stage: 'items' },
+          {
+            outcome,
+            updatedAt: () => 'now()',
+          },
+        );
     });
   }
 }

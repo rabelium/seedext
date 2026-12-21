@@ -18,6 +18,7 @@ export interface GraphSnapshot {
     sourceId: string | null;
     meetingId: string;
     targetId: string;
+    evidenceMeetingId: string;
     evidence: number[];
   }[];
 }

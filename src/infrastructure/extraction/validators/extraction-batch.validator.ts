@@ -31,14 +31,3 @@ export const extractionBatchValidator = z.strictObject({
     .max(64),
   withdrawn: z.array(z.int()).max(64),
 });
-
-export const extractionSchema = z.toJSONSchema(extractionBatchValidator, {
-  io: 'input',
-  override: ({ jsonSchema }) => {
-    if (jsonSchema.type === 'integer') {
-      delete jsonSchema.maximum;
-      delete jsonSchema.minimum;
-    }
-  },
-});
-delete extractionSchema.$schema;

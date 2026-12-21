@@ -232,7 +232,7 @@ test(
       async () =>
         assert.equal(
           await sql(
-            "SELECT count(*) FROM extraction_runs WHERE status='completed'",
+            "SELECT count(*) FROM extraction_runs WHERE status='completed' AND relationship_status='completed'",
           ),
           '12',
         ),
@@ -260,13 +260,13 @@ test(
     assert(!Object.hasOwn(run, 'provider'));
     assert.equal(
       await sql(`SELECT outcome,input_tokens,output_tokens,cached_tokens,reasoning_tokens
-      FROM extraction_attempts WHERE meeting_id='m-003' ORDER BY attempt`),
+      FROM extraction_attempts WHERE stage='items' AND meeting_id='m-003' ORDER BY attempt`),
       'failed|100|50|10|5\ncompleted|100|50|10|5',
     );
     assert.equal(
       await sql(`SELECT input_tokens>100 AND input_tokens=(result->>'inputTokens')::int
         AND output_tokens=(result->>'outputTokens')::int AND cached_tokens=input_tokens/10
-        FROM extraction_attempts JOIN extraction_runs USING(meeting_id,attempt) WHERE meeting_id='m-004'`),
+        FROM extraction_attempts JOIN extraction_runs USING(meeting_id,attempt) WHERE stage='items' AND meeting_id='m-004'`),
       't',
     );
     assert.equal(run.items[0].type, 'decision');
@@ -307,15 +307,46 @@ test(
     );
     assert.deepEqual(empty, {
       status: 'completed',
+      relationshipStatus: 'completed',
       items: [],
     });
 
+    // Retrying only the link pass must preserve the outcomes and all decision IDs.
+    const beforeLinks = await sql(
+      "SELECT array_agg(id ORDER BY id) FROM item_relations WHERE detected_in='m-003'",
+    );
+    await sql(
+      "UPDATE extraction_runs SET relationship_status='failed' WHERE meeting_id='m-003'",
+    );
+    const partial = await read(owner);
+    assert.equal(partial.status, 'completed');
+    assert.equal(partial.relationshipStatus, 'failed');
+    assert.deepEqual(partial.items, run.items);
+    assert.equal((await retry(path('u-103', 'm-003'))).status, 404);
+    assert.equal((await retry(owner)).status, 202);
+    await vi.waitFor(
+      async () =>
+        assert.equal((await read(owner)).relationshipStatus, 'completed'),
+      { timeout: 10000, interval: 400 },
+    );
+    assert.equal(
+      await sql(
+        "SELECT array_agg(id ORDER BY id) FROM item_relations WHERE detected_in='m-003'",
+      ),
+      beforeLinks,
+    );
+    assert.equal(
+      await sql(
+        "SELECT count(*),sum(input_tokens) FROM extraction_attempts WHERE stage='relationships' AND outcome='completed'",
+      ),
+      '13|1300',
+    );
     // Simulate a process killed mid-run, then confirm only the abandoned job is reclaimed.
     await sql(`
       UPDATE extraction_runs SET status='processing',started_at=now()-interval '2 minutes',finished_at=NULL,result=NULL
         WHERE meeting_id='m-001';
       UPDATE extraction_attempts SET outcome=NULL,updated_at=now()-interval '2 minutes'
-        WHERE meeting_id='m-001' AND attempt=1;
+        WHERE meeting_id='m-001' AND stage='items' AND attempt=1;
     `);
     await vi.waitFor(
       async () =>
@@ -329,7 +360,7 @@ test(
     );
     assert.equal(
       await sql(`SELECT outcome,input_tokens FROM extraction_attempts
-       WHERE meeting_id='m-001' ORDER BY attempt`),
+       WHERE meeting_id='m-001' AND stage='items' ORDER BY attempt`),
       'interrupted|100\ncompleted|100',
     );
     assert.equal(
@@ -549,7 +580,7 @@ test(
         assert.equal(status, 'completed');
         assert.equal(
           await sql(
-            "SELECT count(*) FROM extraction_runs WHERE status='completed'",
+            "SELECT count(*) FROM extraction_runs WHERE status='completed' AND relationship_status='completed'",
           ),
           '12',
         );
@@ -709,7 +740,7 @@ test(
         assert.equal(status, 'completed');
         assert.equal(
           await sql(`SELECT published=version AND NOT EXISTS (
-        SELECT 1 FROM extraction_runs WHERE status<>'completed'
+        SELECT 1 FROM extraction_runs WHERE status<>'completed' OR relationship_status<>'completed'
       ) FROM graph_outbox`),
           't',
         );
@@ -721,8 +752,14 @@ test(
     );
     assert.match(projected, /\n1$/);
     const third = await read(path('u-102', 'm-003'));
+    const prerequisite = third.find(
+      (link) => link.kind === 'BLOCKS' && link.source.meetingId === 'm-001',
+    );
+    assert.equal(prerequisite.evidenceMeetingId, 'm-003');
+    assert.deepEqual(prerequisite.evidence, [11, 12, 13]);
     const replacement = third.find((link) => link.kind === 'SUPERSEDES');
     assert.equal(replacement.target.meetingId, 'm-001');
+    assert.equal(replacement.evidenceMeetingId, 'm-003');
     assert.deepEqual(replacement.evidence, [1, 2, 3, 4]);
     assert(
       third.some(
@@ -799,6 +836,38 @@ test(
       await sql('SELECT actor_id,accepted FROM relation_reviews'),
       'u-102|f',
     );
+    // Recover a stale detection lease over two legacy links. A human dismissal
+    // must survive even when the provider proposes the same link again.
+    await sql(`
+      UPDATE item_relations SET detected_in=NULL WHERE source_meeting_id='m-004';
+      INSERT INTO item_relations(id,organization_id,source_meeting_id,source_id,target_id,kind,evidence)
+        SELECT 'unreviewed',s.organization_id,s.meeting_id,s.id,t.id,'RESULTS_FROM',ARRAY[63]
+        FROM items s JOIN items t ON t.meeting_id=s.meeting_id
+        WHERE s.meeting_id='m-004' AND s.position=2 AND t.position=1;
+      UPDATE extraction_attempts SET outcome=NULL,updated_at=now()-interval '2 minutes'
+        WHERE stage='relationships' AND meeting_id='m-004' AND attempt=1;
+      UPDATE extraction_runs SET relationship_status='processing' WHERE meeting_id='m-004';
+    `);
+    await vi.waitFor(
+      async () =>
+        assert.equal(
+          await sql(
+            "SELECT outcome FROM extraction_attempts WHERE stage='relationships' AND meeting_id='m-004' ORDER BY attempt",
+          ),
+          'interrupted\ncompleted',
+        ),
+      { timeout: 10000, interval: 400 },
+    );
+    assert.equal(
+      await sql("SELECT count(*) FROM item_relations WHERE id='unreviewed'"),
+      '0',
+    );
+    assert.equal(
+      await sql('SELECT relation_id FROM relation_reviews'),
+      suggestion.id,
+    );
+    assert(!(await read(owner)).some((link) => link.id === suggestion.id));
+
     await sql(
       "DELETE FROM meeting_shares WHERE user_id='u-101' AND meeting_id='m-003'",
     );
@@ -1227,7 +1296,7 @@ test(
   { timeout: 60_000 },
   async () => {
     const migrations = Number(await sql('SELECT count(*) FROM migrations'));
-    assert.equal(migrations, 8);
+    assert.equal(migrations, 9);
     assert.equal(
       await sql(`
     SELECT (SELECT count(*) FROM organizations), (SELECT count(*) FROM users),
@@ -1264,6 +1333,7 @@ test(
       { timeout: 15000, interval: 500 },
     );
     const before = await sql(identities);
+    await db('revert');
     await db('revert');
     await db('revert');
     await sql(`

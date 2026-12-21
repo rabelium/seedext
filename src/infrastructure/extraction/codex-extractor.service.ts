@@ -6,8 +6,8 @@ import { promisify } from 'node:util';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { codexConfig } from '../configuration';
-import type { ExtractionUsage } from './types';
-import { codexEventValidator, extractionSchema } from './validators';
+import type { ExtractionUsage, StructuredRequest } from './types';
+import { codexEventValidator } from './validators';
 import { StructuredExtractorService } from './structured-extractor.service';
 
 @Injectable()
@@ -44,14 +44,14 @@ export class CodexExtractorService
   }
 
   protected async request(
-    context: string,
+    request: StructuredRequest,
     signal: AbortSignal,
     recordUsage: (usage: ExtractionUsage) => Promise<void>,
   ): Promise<string> {
     const directory = await mkdtemp(join(tmpdir(), 'seedext-codex-'));
     const schema = join(directory, 'schema.json');
     try {
-      await writeFile(schema, JSON.stringify(extractionSchema), {
+      await writeFile(schema, JSON.stringify(request.schema), {
         mode: 0o600,
       });
       const args = [
@@ -98,9 +98,9 @@ export class CodexExtractorService
       run.child.stdin
         ?.on('error', () => run.child.kill())
         .end(
-          this.instructions +
+          request.instructions +
             '\nReturn JSON only. Do not use any tools.\n' +
-            context,
+            request.context,
         );
       const { stdout } = await run;
       let text: string | undefined;

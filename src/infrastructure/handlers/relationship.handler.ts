@@ -123,13 +123,14 @@ export class RelationshipHandler {
       .addCommonTableExpression(RelationshipHandler.permitted, 'permitted')
       .addCommonTableExpression(
         `
-      SELECT r.id,r.kind,r.evidence,r.reason,r.pending,r.reviewable AS suggested,r.owner,
+      SELECT r.id,r.kind,r.evidence,coalesce(link.detected_in,r.source_meeting_id) AS "evidenceMeetingId",r.reason,r.pending,r.reviewable AS suggested,r.owner,
         r.source_status AS "sourceStatus",r.target_status AS "targetStatus",
         jsonb_build_object('meetingId',r.source_meeting_id,'title',r.source_title,'startedAt',r.source_time,
           'itemId',s.id,'type',s.type,'summary',coalesce(r.observation,s.summary)) AS source,
         jsonb_build_object('meetingId',r.target_meeting_id,'title',r.target_title,'startedAt',r.target_time,
           'itemId',t.id,'type',t.type,'summary',t.summary) AS target
       FROM permitted r
+      JOIN item_relations link ON link.id=r.id
       JOIN items t ON t.id=r.target_id
       LEFT JOIN items s ON s.id=r.source_id
       WHERE (CASE WHEN :itemId::varchar IS NULL THEN r.source_meeting_id=:meetingId OR r.target_meeting_id=:meetingId

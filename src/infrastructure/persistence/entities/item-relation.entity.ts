@@ -46,6 +46,9 @@ export class ItemRelation {
   @Column('varchar', { name: 'organization_id' })
   organizationId: string;
 
+  @Column('varchar', { name: 'detected_in', nullable: true })
+  detectedIn: string | null;
+
   @Column('varchar', { name: 'source_meeting_id' })
   sourceMeetingId: string;
 

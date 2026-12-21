@@ -20,12 +20,16 @@ export class ExtractionCommandHandler {
       .createQueryBuilder()
       .update(ExtractionRun)
       .set({
-        status: 'queued',
-        startedAt: null,
-        finishedAt: null,
-        provider: null,
+        status: () => "CASE WHEN status='failed' THEN 'queued' ELSE status END",
+        relationshipStatus: 'queued',
+        startedAt: () => "CASE WHEN status='completed' THEN started_at END",
+        finishedAt: () => "CASE WHEN status='completed' THEN finished_at END",
+        provider: () => "CASE WHEN status='completed' THEN provider END",
       })
-      .where("meeting_id = :meetingId AND status = 'failed'", { meetingId })
+      .where(
+        "meeting_id = :meetingId AND (status = 'failed' OR (status='completed' AND relationship_status='failed'))",
+        { meetingId },
+      )
       .andWhere(
         `EXISTS (SELECT 1 FROM meetings m WHERE m.id = :meetingId
         AND m.organization_id = :organizationId AND m.owner_id = :userId)`,

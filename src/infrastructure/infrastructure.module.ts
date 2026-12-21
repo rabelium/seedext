@@ -2,15 +2,12 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import {
   ExtractionWorkerService,
+  RelationshipDetectionService,
   OpenAiExtractorService,
   TranscriptExtractor,
 } from './extraction';
 import { extractionConfig, graphConfig } from './configuration';
-import {
-  GraphService,
-  GraphProjectorService,
-  CuratedRelationshipsService,
-} from './graph';
+import { GraphService, GraphProjectorService } from './graph';
 import { InfrastructureHealthHandler, RelationshipHandler } from './handlers';
 import { PersistenceModule, PersistenceService } from './persistence';
 
@@ -24,9 +21,9 @@ import { PersistenceModule, PersistenceService } from './persistence';
     RelationshipHandler,
     GraphService,
     GraphProjectorService,
-    CuratedRelationshipsService,
     InfrastructureHealthHandler,
     ExtractionWorkerService,
+    RelationshipDetectionService,
     { provide: TranscriptExtractor, useClass: OpenAiExtractorService },
   ],
 })

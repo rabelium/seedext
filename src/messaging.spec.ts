@@ -219,12 +219,14 @@ it('distinguishes an empty extraction from a denied read', async () => {
   const input = { ...viewer, meetingId: meeting.id };
   getExtraction.mockResolvedValue({
     status: 'completed',
+    relationshipStatus: 'completed',
     items: [],
   });
   const result = await app.get(GetExtractionUseCase).execute(input);
   expect(result).toBeInstanceOf(Extraction);
   await expect(bus.execute('extraction.get.v1', input)).resolves.toStrictEqual({
     status: 'completed',
+    relationshipStatus: 'completed',
     items: [],
   });
   getExtraction.mockResolvedValueOnce(null);
@@ -253,6 +255,7 @@ it('maps extracted records through the same domain items as individual reads', a
   };
   getExtraction.mockResolvedValue({
     status: 'completed',
+    relationshipStatus: 'completed',
     items: [record],
   });
   const result = await app.get(GetExtractionUseCase).execute(input);
@@ -271,6 +274,11 @@ it('acknowledges a retry only after the owner has claimed a failed run', async (
     organizationId: meeting.organizationId,
     meetingId: meeting.id,
   };
+  getExtraction.mockResolvedValueOnce({
+    status: 'queued',
+    items: [],
+    relationshipStatus: null,
+  });
   retryExtraction.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await expect(
     bus.execute('extraction.retry.v1', input),

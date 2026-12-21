@@ -1,4 +1,5 @@
 import type {
+  RelationshipBatch,
   ExtractionInput,
   ExtractionResult,
   ExtractionUsage,
@@ -7,6 +8,11 @@ import type {
 export abstract class TranscriptExtractor {
   abstract readonly version: string;
   abstract readonly enabled: boolean;
+  abstract detect(
+    context: string,
+    signal: AbortSignal,
+    recordUsage: (usage: ExtractionUsage) => Promise<void>,
+  ): Promise<RelationshipBatch>;
   abstract extract(
     input: ExtractionInput,
     signal: AbortSignal,

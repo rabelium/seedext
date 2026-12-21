@@ -7,6 +7,9 @@ export class ExtractionAttempt {
   @PrimaryColumn('varchar', { name: 'meeting_id' })
   meetingId: string;
 
+  @PrimaryColumn('varchar', { default: 'items' })
+  stage: 'items' | 'relationships';
+
   @PrimaryColumn('integer')
   attempt: number;
 

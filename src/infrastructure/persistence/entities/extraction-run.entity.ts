@@ -11,6 +11,12 @@ export class ExtractionRun {
   @Column('varchar', { default: 'queued' })
   status: 'queued' | 'processing' | 'completed' | 'failed';
 
+  @Column('varchar', { name: 'relationship_status', default: 'queued' })
+  relationshipStatus: ExtractionRun['status'];
+
+  @Column('integer', { name: 'relationship_attempt', default: 0 })
+  relationshipAttempt: number;
+
   @Column('integer', { default: 0 })
   attempt: number;
 

@@ -3,3 +3,7 @@ export type { ExtractionResult } from './extraction-result.type';
 export type { ExtractionJob } from './extraction-job.type';
 export type { ExtractionUsage } from './extraction-usage.interface';
 export type { ExtractionBatch } from './extraction-batch.type';
+export type { StructuredRequest } from './structured-request.interface';
+export type { RelationshipBatch } from './relationship-batch.type';
+export type { RelationshipInput } from './relationship-input.interface';
+export type { RelationshipContext } from './relationship-context.interface';

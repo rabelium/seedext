@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { extractionConfig } from '../configuration';
-import type { ExtractionUsage } from './types';
-import { extractionSchema, openaiResponseValidator } from './validators';
+import type { ExtractionUsage, StructuredRequest } from './types';
+import { openaiResponseValidator } from './validators';
 import { StructuredExtractorService } from './structured-extractor.service';
 
 @Injectable()
@@ -23,7 +23,7 @@ export class OpenAiExtractorService extends StructuredExtractorService {
   }
 
   protected async request(
-    context: string,
+    request: StructuredRequest,
     signal: AbortSignal,
     recordUsage: (usage: ExtractionUsage) => Promise<void>,
   ): Promise<string> {
@@ -38,15 +38,15 @@ export class OpenAiExtractorService extends StructuredExtractorService {
       body: JSON.stringify({
         model: this.config.model,
         store: false,
-        instructions: this.instructions,
-        input: context,
+        instructions: request.instructions,
+        input: request.context,
         max_output_tokens: 8192,
         text: {
           format: {
             type: 'json_schema',
-            name: 'meeting_outcomes',
+            name: request.name,
             strict: true,
-            schema: extractionSchema,
+            schema: request.schema,
           },
         },
       }),

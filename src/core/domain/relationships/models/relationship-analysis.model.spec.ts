@@ -13,6 +13,7 @@ const dependency: RelationshipRecord = {
   kind: 'BLOCKS',
   source: { ...item, itemId: 'a' },
   target: { ...item, itemId: 'b' },
+  evidenceMeetingId: 'm',
   evidence: [1],
   reason: null,
   owner: false,

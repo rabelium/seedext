@@ -20,6 +20,7 @@ export interface RelationshipRow {
     type: Item['type'];
     summary: string;
   };
+  evidenceMeetingId: string;
   evidence: number[];
   reason: string | null;
   sourceStatus: ActionWork['status'] | null;

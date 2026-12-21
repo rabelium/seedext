@@ -60,7 +60,7 @@ export class GraphService implements OnModuleDestroy {
           MATCH (s:SeedextProjection {id:coalesce(link.sourceId,link.meetingId)})
           MATCH (t:SeedextProjection:Item {id:link.targetId})
           WHERE s.organizationId=t.organizationId
-          CREATE (s)-[:$(link.kind) {id:link.id,evidence:link.evidence}]->(t)`,
+          CREATE (s)-[:$(link.kind) {id:link.id,evidence:link.evidence,evidenceMeetingId:link.evidenceMeetingId}]->(t)`,
           { links: snapshot.links },
         );
       });

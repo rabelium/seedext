@@ -7,6 +7,8 @@ export class RetryExtractionUseCase {
 
   async execute(input: MeetingRequest): Promise<Extraction | null> {
     const queued = await this.port.retryExtraction(input);
-    return queued ? new Extraction('queued', []) : null;
+    return queued
+      ? Extraction.from(await this.port.getExtraction(input))
+      : null;
   }
 }

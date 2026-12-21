@@ -9,7 +9,7 @@ import {
   type Destination,
 } from '@/components/relationships';
 import { ItemList, type Item } from '@/components/items';
-import { Button } from '@/components/ui';
+import { IconButton } from '@/components/ui';
 import { WorkspaceHelper } from '@/helpers';
 import type { Extraction } from './extraction.type';
 import type { MeetingSummary } from './meeting-summary.type';
@@ -53,9 +53,11 @@ export function ExtractionResults({
     return (
       <div role="alert" className="space-y-3 p-8 text-center text-sm">
         <p>These results are unavailable.</p>
-        <Button variant="outline" onClick={() => void query.refetch()}>
-          Try again
-        </Button>
+        <IconButton
+          title="Reload analysis"
+          icon={RefreshCw}
+          onClick={() => void query.refetch()}
+        />
       </div>
     );
   if (!run || run.status === 'queued' || run.status === 'processing')
@@ -89,14 +91,12 @@ export function ExtractionResults({
       <div role="alert" className="space-y-3 p-8 text-center text-sm">
         <p>Analysis failed. The transcript is still available.</p>
         {meeting.access === 'owner' ? (
-          <Button
-            variant="outline"
+          <IconButton
+            title="Retry analysis"
+            icon={RefreshCw}
             disabled={retry.isPending}
             onClick={() => retry.mutate()}
-          >
-            <RefreshCw />
-            Retry analysis
-          </Button>
+          />
         ) : (
           <p className="text-muted-foreground">The meeting owner can retry.</p>
         )}
@@ -111,6 +111,37 @@ export function ExtractionResults({
   const items = run.items.filter((item) => item.type === type);
   return (
     <div className="space-y-3 px-4 py-4 sm:px-8 sm:py-5">
+      {(run.relationshipStatus === 'queued' ||
+        run.relationshipStatus === 'processing') && (
+        <p
+          role="status"
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 motion-safe:animate-spin"
+          />
+          Finding related actions and decisions…
+        </p>
+      )}
+      {run.relationshipStatus === 'failed' && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          {retry.isError
+            ? 'Could not retry relationship analysis.'
+            : 'Relationship analysis failed.'}
+          {meeting.access === 'owner' && (
+            <IconButton
+              title="Retry relationship analysis"
+              icon={RefreshCw}
+              disabled={retry.isPending}
+              onClick={() => retry.mutate()}
+            />
+          )}
+        </div>
+      )}
       <RelationshipPanel
         meetingId={meeting.id}
         meetingsPath={meetingsPath}

@@ -170,15 +170,22 @@ export class WorkspaceQueryHandler {
       .andWhere('meeting.id = :meetingId', { meetingId })
       .innerJoin(ExtractionRun, 'run', 'run.meetingId = meeting.id')
       .select('run.status', 'status')
+      .addSelect('run.relationshipStatus', 'relationshipStatus')
       .getRawOne<Omit<ExtractionRow, 'items'>>();
     if (!run) return null;
     if (!this.configured && run.status !== 'completed')
-      return { status: 'unconfigured', items: [] };
+      return { status: 'unconfigured', relationshipStatus: null, items: [] };
     const items =
       run.status === 'completed'
         ? await this.items.read({ organizationId, userId }, { meetingId })
         : [];
-    return { ...run, items };
+    const relationshipStatus =
+      run.status !== 'completed'
+        ? null
+        : !this.configured && run.relationshipStatus !== 'completed'
+          ? 'unconfigured'
+          : run.relationshipStatus;
+    return { status: run.status, relationshipStatus, items };
   }
 
   private async visibleMeetings(

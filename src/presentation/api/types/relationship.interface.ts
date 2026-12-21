@@ -17,6 +17,7 @@ export interface Relationship {
     type: 'action' | 'decision';
     summary: string;
   };
+  evidenceMeetingId: string;
   evidence: number[];
   dependency: 'waiting' | 'satisfied' | 'inactive' | 'cancelled' | null;
   reason: string | null;

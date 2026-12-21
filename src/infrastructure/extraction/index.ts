@@ -3,3 +3,4 @@ export { OpenAiExtractorService } from './openai-extractor.service';
 export { TranscriptExtractor } from './transcript-extractor.port';
 export type { ExtractionResult } from './types';
 export { CodexExtractorService } from './codex-extractor.service';
+export { RelationshipDetectionService } from './relationship-detection.service';

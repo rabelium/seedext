@@ -14,7 +14,6 @@ import {
   Meeting,
 } from '../persistence/entities';
 import { GraphService } from './graph.service';
-import { CuratedRelationshipsService } from './curated-relationships.service';
 import type { GraphSnapshot } from './types';
 
 @Injectable()
@@ -27,7 +26,6 @@ export class GraphProjectorService
 
   constructor(
     @InjectDataSource() private readonly db: DataSource,
-    private readonly curated: CuratedRelationshipsService,
     private readonly graph: GraphService,
   ) {}
 
@@ -49,7 +47,7 @@ export class GraphProjectorService
         if (rebuild || job.version !== job.published) {
           const snapshot = await this.snapshot();
           await this.graph.project(snapshot);
-          // Never acknowledge a change made during reconciliation or projection.
+          // Never acknowledge a change made during projection.
           await outbox.update(
             { singleton: true, version: snapshot.version },
             { published: snapshot.version },
@@ -68,7 +66,6 @@ export class GraphProjectorService
 
   private snapshot(): Promise<GraphSnapshot> {
     return this.db.transaction('REPEATABLE READ', async (db) => {
-      await this.curated.reconcile(db);
       const job = await db.findOneByOrFail(GraphOutbox, { singleton: true });
       const meetings = await db
         .createQueryBuilder(Meeting, 'meeting')
@@ -95,6 +92,7 @@ export class GraphProjectorService
       const links = await db
         .createQueryBuilder()
         .from('current_relations', 'link')
+        .innerJoin('item_relations', 'raw', 'raw.id=link.id')
         .select('link.id', 'id')
         .addSelect(
           "CASE WHEN link.suggested OR link.pending OR link.cancelled THEN 'SUGGESTS' ELSE link.kind END",
@@ -104,6 +102,10 @@ export class GraphProjectorService
         .addSelect('link.source_meeting_id', 'meetingId')
         .addSelect('link.target_id', 'targetId')
         .addSelect('link.evidence', 'evidence')
+        .addSelect(
+          'coalesce(raw.detected_in, link.source_meeting_id)',
+          'evidenceMeetingId',
+        )
         .getRawMany<GraphSnapshot['links'][number]>();
       return { version: job.version, meetings, items, links };
     });

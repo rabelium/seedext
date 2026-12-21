@@ -65,13 +65,13 @@ export function RelationshipList({ itemId }: { itemId?: string }) {
                   size="icon-sm"
                   title={
                     'View evidence in ' +
-                    link.source.meetingId +
+                    link.evidenceMeetingId +
                     ' · #' +
                     link.evidence.join(', #')
                   }
                   onClick={() =>
                     open(
-                      { id: link.source.meetingId, view: 'transcript', turn },
+                      { id: link.evidenceMeetingId, view: 'transcript', turn },
                       itemId,
                     )
                   }

@@ -1,8 +1,9 @@
 import { extractionValidator } from '../validators';
 
 export const extractionMapper = extractionValidator
-  .transform(({ status, items }) => ({
+  .transform(({ status, relationshipStatus, items }) => ({
     status,
+    relationshipStatus,
     items,
   }))
   .nullable();

@@ -21,6 +21,7 @@ const record: RelationshipRecord = {
   kind: 'BLOCKS',
   source: endpoint,
   target: { ...endpoint, itemId: 'second', summary: 'Book travel' },
+  evidenceMeetingId: 'later',
   evidence: [1],
   reason: 'Check order',
   suggested: true,
