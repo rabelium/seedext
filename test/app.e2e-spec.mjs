@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
+import { RelationshipQuery } from '../src/infrastructure/graph/queries';
 
 function testStack() {
   const project = 'seedext-test-' + randomUUID();
@@ -33,6 +34,17 @@ function testStack() {
   };
   return {
     compose,
+    cypher: (...args) =>
+      compose(
+        'exec',
+        '-T',
+        'neo4j',
+        'sh',
+        '-c',
+        'cypher-shell --format plain -u "${NEO4J_AUTH%%/*}" -p "${NEO4J_AUTH#*/}" "$@"',
+        'sh',
+        ...args,
+      ),
     db: (command) =>
       compose('exec', '-T', 'app', 'node', 'dist/main.js', 'db:' + command),
     sql: (query) =>
@@ -51,7 +63,7 @@ function testStack() {
   };
 }
 
-const { compose, db, sql } = testStack();
+const { compose, cypher, db, sql } = testStack();
 
 beforeAll(async () => {
   await compose('up', '--build', '--wait', '--wait-timeout', '120');
@@ -465,6 +477,169 @@ test(
 );
 
 test(
+  'traverses active chains and decision history only through authorized meetings',
+  { timeout: 90000 },
+  async () => {
+    const base =
+      'http://' +
+      (await compose('port', 'app', '3000')) +
+      '/api/organizations/org-tilleul/users/';
+    const meeting = (id, user = 'u-102') => base + user + '/meetings/' + id;
+    const get = async (url) => {
+      const response = await fetch(url);
+      assert.equal(response.status, 200, url);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      return response.json();
+    };
+    const published = () =>
+      vi.waitFor(
+        async () => {
+          assert.equal(
+            await sql('SELECT version=published FROM graph_outbox'),
+            't',
+          );
+        },
+        { interval: 500, timeout: 25000 },
+      );
+    const extraction = meeting('m-003') + '/extraction';
+    await vi.waitFor(
+      async () => {
+        const { status } = await get(extraction);
+        if (status === 'failed')
+          await fetch(extraction + '/retry', { method: 'POST' });
+        assert.equal(status, 'completed');
+        assert.equal(
+          await sql(
+            "SELECT count(*) FROM extraction_runs WHERE status='completed'",
+          ),
+          '12',
+        );
+      },
+      { interval: 500, timeout: 35000 },
+    );
+    await published();
+    const { items } = await get(meeting('m-001') + '/extraction');
+    const first = items[4].id;
+    const original = items[0].id;
+    const last = (await get(meeting('m-002') + '/extraction')).items[6].id;
+    const url = (id, item, user) =>
+      meeting(id, user) + '/relationships/' + item + '/analysis';
+    const forward = url('m-001', first);
+    const reverse = url('m-002', last);
+    const history = url('m-001', original);
+    assert.equal((await fetch(url('m-002', first))).status, 404);
+    assert.equal((await fetch(url('m-001', first, 'u-105'))).status, 404);
+    const external = (await get(meeting('m-010', 'u-103') + '/extraction'))
+      .items[0];
+    const externalPaths = await get(url('m-010', external.id, 'u-103'));
+    assert(externalPaths.some((p) => p.kind === 'outcome'));
+    assert(
+      externalPaths.every((p) =>
+        p.steps.every((step) => step.meetingId === 'm-010'),
+      ),
+    );
+
+    // Build longer chains only in this isolated database. Both ends are
+    // readable but the intermediate meeting is initially private.
+    await sql(`INSERT INTO item_relations(id,organization_id,source_meeting_id,source_id,target_id,kind,evidence)
+      SELECT v.id,a.organization_id,a.meeting_id,a.id,b.id,v.kind,ARRAY[1]
+      FROM (VALUES
+        ('test-first','m-001',6,'m-006',1,'BLOCKS'),
+        ('test-second','m-006',1,'m-002',6,'BLOCKS'),
+        ('test-revision','m-006',2,'m-003',1,'SUPERSEDES')
+      ) v(id,src,s,dst,t,kind)
+      JOIN items a ON a.meeting_id=v.src AND a.position=v.s
+      JOIN items b ON b.meeting_id=v.dst AND b.position=v.t`);
+    try {
+      await published();
+      const labels = await cypher(
+        'MATCH (n:Item) RETURN count(CASE WHEN n:Action THEN 1 END), count(CASE WHEN n:Decision THEN 1 END)',
+      );
+      assert.match(labels, /\n73, 35$/);
+
+      // Exercise the production Cypher directly so the SQL fallback cannot
+      // conceal a broken traversal or a path through a private meeting.
+      const version = await sql('SELECT published FROM graph_outbox');
+      const traverse = async (itemId, allowed) => {
+        const result = await cypher(
+          '-P',
+          `{version:${version},meetingId:"m-001",itemId:"${itemId}",allowed:${JSON.stringify(allowed)}}`,
+          RelationshipQuery.traversal,
+        );
+        return JSON.parse(result.split('\n')[1]);
+      };
+      const visible = ['m-001', 'm-002', 'm-003'];
+      assert.equal((await traverse(first, visible)).length, 1);
+      assert.equal((await get(forward)).length, 1);
+      assert.equal((await get(reverse)).length, 1);
+      await sql(
+        "INSERT INTO meeting_shares(organization_id,meeting_id,user_id) VALUES('org-tilleul','m-006','u-102')",
+      );
+      const allowed = [...visible, 'm-006'];
+      const edges = await traverse(first, allowed);
+      assert.equal(edges.length, 4);
+      assert(edges.includes('test-first') && edges.includes('test-second'));
+      assert((await traverse(original, allowed)).includes('test-revision'));
+      const downstream = await get(forward);
+      assert.deepEqual(
+        downstream.map((p) => [p.kind, p.steps.length]),
+        [
+          ['dependent', 1],
+          ['dependent', 2],
+          ['dependent', 3],
+          ['dependent', 4],
+        ],
+      );
+      assert.equal(downstream.at(-1).steps.at(-1).itemId, last);
+      const upstream = await get(reverse);
+      assert.equal(upstream.length, 4);
+      assert(upstream.every((p) => p.kind === 'prerequisite'));
+      assert.equal(upstream.at(-1).steps.at(-1).itemId, first);
+      const lineage = await get(history);
+      const later = lineage.filter((p) => p.kind === 'later');
+      assert.deepEqual(
+        later.map((p) => p.steps.at(-1).meetingId),
+        ['m-003', 'm-006'],
+      );
+      assert(lineage.some((p) => p.kind === 'outcome' && p.steps.length === 3));
+      const newest = later.at(-1).steps.at(-1).itemId;
+      const earlier = await get(url('m-006', newest));
+      assert(
+        earlier.some(
+          (p) =>
+            p.kind === 'earlier' &&
+            p.steps.length === 2 &&
+            p.steps.at(-1).itemId === original,
+        ),
+      );
+
+      await compose('pause', 'neo4j');
+      try {
+        assert.deepEqual(await get(forward), downstream);
+        assert.deepEqual(await get(history), lineage);
+      } finally {
+        await compose('unpause', 'neo4j');
+      }
+      await sql(
+        "DELETE FROM meeting_shares WHERE user_id='u-102' AND meeting_id='m-006'",
+      );
+      assert.equal((await get(forward)).length, 1);
+      assert.equal((await get(reverse)).length, 1);
+      assert(
+        !(await get(history)).some((p) =>
+          p.steps.some((step) => step.meetingId === 'm-006'),
+        ),
+      );
+      assert.equal((await fetch(url('m-006', newest))).status, 404);
+    } finally {
+      await sql(
+        "DELETE FROM meeting_shares WHERE user_id='u-102' AND meeting_id='m-006'; DELETE FROM item_relations WHERE id IN ('test-first','test-second','test-revision')",
+      );
+    }
+  },
+);
+
+test(
   'projects evidence, gates both endpoints and reviews suggestions independently',
   { timeout: 60000 },
   async () => {
@@ -502,13 +677,8 @@ test(
       },
       { interval: 500, timeout: 40000 },
     );
-    const projected = await compose(
-      'exec',
-      '-T',
-      'neo4j',
-      'sh',
-      '-c',
-      'cypher-shell --format plain -u "${NEO4J_AUTH%%/*}" -p "${NEO4J_AUTH#*/}" "MATCH (:Meeting {id: \'m-003\'})-[:PRODUCED]->(:Item)-[r:SUPERSEDES]->(:Item {meetingId: \'m-001\'}) RETURN count(r)"',
+    const projected = await cypher(
+      "MATCH (:Meeting {id: 'm-003'})-[:PRODUCED]->(:Decision)-[r:SUPERSEDES]->(:Decision {meetingId: 'm-001'}) RETURN count(r)",
     );
     assert.match(projected, /\n1$/);
     const third = await read(path('u-102', 'm-003'));

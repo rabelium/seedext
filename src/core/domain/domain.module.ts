@@ -24,6 +24,7 @@ import {
   type MeetingQueries,
 } from './meetings';
 import {
+  AnalyzeRelationshipsUseCase,
   ListRelationshipsUseCase,
   ReviewRelationshipUseCase,
   type RelationshipPort,
@@ -40,6 +41,7 @@ export class DomainModule {
       ItemPort,
   >(adapter: Type<Ports>): DynamicModule {
     const useCases = [
+      AnalyzeRelationshipsUseCase,
       ListRelationshipsUseCase,
       ReviewRelationshipUseCase,
       ListOrganizationsUseCase,

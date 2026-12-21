@@ -9,13 +9,28 @@ import {
   Delete,
 } from '@nestjs/common';
 import { EventBus } from '@rabelium/cqrs';
-import type { WorkspaceMessages, MeetingRequest, Relationship } from '../types';
+import type {
+  AnalysisPath,
+  WorkspaceMessages,
+  MeetingRequest,
+  Relationship,
+} from '../types';
 
 @Controller(
   'organizations/:organizationId/users/:userId/meetings/:meetingId/relationships',
 )
 export class RelationshipsController {
   constructor(private readonly bus: EventBus<WorkspaceMessages>) {}
+
+  @Get(':itemId/analysis')
+  @Header('Cache-Control', 'private, no-store')
+  async analyze(
+    @Param() input: MeetingRequest & { itemId: string },
+  ): Promise<AnalysisPath[]> {
+    const paths = await this.bus.execute('relationships.analyze.v1', input);
+    if (!paths) throw new NotFoundException();
+    return paths;
+  }
 
   @Get()
   @Header('Cache-Control', 'private, no-store')

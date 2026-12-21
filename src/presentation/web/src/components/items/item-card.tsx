@@ -7,15 +7,20 @@ import {
   GitBranch,
   History,
   ListChecks,
+  Network,
   Pencil,
   Share2,
   Users,
 } from 'lucide-react';
 import { ItemDraftHelper, WorkspaceHelper } from '@/helpers';
 import { Button, IconButton, type IdentityOption } from '@/components/ui';
-import { RelationshipList } from '@/components/relationships';
+import {
+  RelationshipAnalysis,
+  RelationshipList,
+} from '@/components/relationships';
 import { ActionStatus } from './action-status';
 import { ItemContext } from './item-context';
+import { ItemDialog } from './item-dialog';
 import { ItemEditor } from './item-editor';
 import { ItemHistory } from './item-history';
 import { ItemSharing } from './item-sharing';
@@ -36,7 +41,7 @@ export function ItemCard({
   const { path } = useContext(ItemContext);
   const title = useId();
   const cache = useQueryClient();
-  const [mode, setMode] = useState<'edit' | 'share' | 'history'>();
+  const [mode, setMode] = useState<'edit' | 'share' | 'history' | 'analysis'>();
   const mutation = useMutation({
     mutationFn: async (
       change:
@@ -82,6 +87,11 @@ export function ItemCard({
     retry: false,
   });
   const action = item.type === 'action';
+  const canAnalyze =
+    !!onEvidence &&
+    item.review === 'confirmed' &&
+    (!action || item.work?.status === 'open');
+  const analysisTitle = action ? 'Dependencies and impact' : 'Decision lineage';
   const Icon = action ? ListChecks : CircleCheck;
   const editLabel = 'Edit ' + item.type;
   const shareLabel =
@@ -129,6 +139,15 @@ export function ItemCard({
           )}
         </div>
         <div className="flex items-center gap-1">
+          {canAnalyze && (
+            <IconButton
+              title={analysisTitle}
+              icon={Network}
+              size="icon-sm"
+              aria-haspopup="dialog"
+              onClick={() => open('analysis')}
+            />
+          )}
           {!!item.history?.length && (
             <IconButton
               icon={History}
@@ -216,6 +235,25 @@ export function ItemCard({
         </div>
       )}
       {onEvidence && <RelationshipList itemId={item.id} />}
+      {mode === 'analysis' && canAnalyze && (
+        <ItemDialog
+          icon={Network}
+          title={analysisTitle}
+          busy={false}
+          onClose={() => open(undefined)}
+          cancelLabel={null}
+          footer={null}
+        >
+          <p className="mb-4 border-l-2 border-primary pl-3 font-medium wrap-anywhere">
+            {item.summary}
+          </p>
+          <RelationshipAnalysis
+            itemId={item.id}
+            type={item.type}
+            onNavigate={() => open(undefined)}
+          />
+        </ItemDialog>
+      )}
       {mode === 'history' && <ItemHistory item={item} />}
       {mode === 'edit' && item.canEdit && (
         <ItemEditor

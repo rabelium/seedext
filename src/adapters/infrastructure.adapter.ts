@@ -38,6 +38,9 @@ export class InfrastructureAdapter
   constructor(
     @Inject(EventBus)
     private readonly bus: EventBus<{
+      'store.relationships.traverse.v1': RequestMessage<
+        RelationshipPort['traverseRelationships']
+      >;
       'store.relationships.list.v1': RequestMessage<
         RelationshipPort['listRelationships']
       >;
@@ -68,6 +71,12 @@ export class InfrastructureAdapter
       >;
     }>,
   ) {}
+
+  traverseRelationships(
+    input: MeetingRequest & { itemId: string },
+  ): Promise<RelationshipRecord[] | null> {
+    return this.bus.execute('store.relationships.traverse.v1', input);
+  }
 
   listRelationships(
     input: MeetingRequest & { relationId?: string },

@@ -33,47 +33,65 @@ export class RelationshipHandler {
       FROM current_relations r
       JOIN visible a ON a.id=r.source_meeting_id
       JOIN visible b ON b.id=r.target_meeting_id
-      WHERE a.id=$3 OR b.id=$3
     )
   `;
 
+  private static readonly validAnchor = `
+    ($4::varchar IS NULL OR EXISTS (
+      SELECT 1 FROM items i
+      JOIN extraction_runs run ON run.meeting_id=i.meeting_id AND run.status='completed'
+      WHERE i.meeting_id=$3 AND i.id=$4 AND i.fields->>'review'='confirmed'
+    ))
+  `;
+
   @QueryHandler('store.relationships.list.v1')
-  async list({
-    organizationId,
-    userId,
-    meetingId,
-    relationId,
-  }: MeetingRequest & { relationId?: string }): Promise<
-    RelationshipRow[] | null
-  > {
-    const params = [organizationId, userId, meetingId];
+  list(
+    input: MeetingRequest & { relationId?: string },
+  ): Promise<RelationshipRow[] | null> {
+    return this.read(input, { relationId: input.relationId });
+  }
+
+  @QueryHandler('store.relationships.traverse.v1')
+  traverse(
+    input: MeetingRequest & { itemId: string },
+  ): Promise<RelationshipRow[] | null> {
+    return this.read(input, { itemId: input.itemId });
+  }
+
+  private async read(
+    { organizationId, userId, meetingId }: MeetingRequest,
+    { relationId, itemId }: { relationId?: string; itemId?: string },
+  ): Promise<RelationshipRow[] | null> {
+    const params = [organizationId, userId, meetingId, itemId ?? null];
     // Reviewing a known ID needs only the authorized relational record.
     let ids: string[] | null = relationId ? [relationId] : null;
     let version: number | null = null;
+    let allowed: string[] | null = null;
     if (!relationId) {
       const [scope] = await this.db.query<
         { allowed: string[]; version: number | null }[]
       >(
         `WITH visible AS (${RelationshipHandler.scope})
-         SELECT array_agg(id) AS allowed,
+         SELECT array_agg(id ORDER BY id) AS allowed,
            (SELECT version FROM graph_outbox WHERE version=published) AS version
-         FROM visible HAVING bool_or(id=$3)`,
+         FROM visible HAVING bool_or(id=$3) AND ${RelationshipHandler.validAnchor}`,
         params,
       );
       if (!scope) return null;
       version = scope.version;
+      allowed = scope.allowed;
       if (version !== null) {
         // Leave time for the authorized SQL read within the CQRS deadline,
         // including the first traversal after Neo4j restarts.
         ids = await Promise.race([
-          this.graph.adjacent(meetingId, scope.allowed, version),
+          this.graph.relationships(meetingId, allowed, version, itemId),
           delay(1000, null, { ref: false }),
         ]).catch(() => null);
       }
     }
 
-    // Recheck both grants after traversal. A changed version invalidates the
-    // graph filter, but never the single-ID filter on a review.
+    // Recheck the root and every grant after traversal. If the graph version
+    // or meeting access changed, rebuild paths from the current authorized links.
     const [row] = await this.db.query<{ links: RelationshipRow[] }[]>(
       `
     ${RelationshipHandler.permitted}, links AS (
@@ -86,13 +104,16 @@ export class RelationshipHandler {
       FROM permitted r
       JOIN items t ON t.id=r.target_id
       LEFT JOIN items s ON s.id=r.source_id
-      WHERE $4::varchar[] IS NULL OR r.id=ANY($4)
-        OR ($5::int IS NOT NULL AND (SELECT version FROM graph_outbox)<>$5)
-      ORDER BY r.source_time,r.target_time,r.evidence,t.position
+      WHERE (CASE WHEN $4::varchar IS NULL THEN r.source_meeting_id=$3 OR r.target_meeting_id=$3
+        ELSE r.kind<>'UPDATES' AND NOT (r.pending OR r.suggested OR r.cancelled) END)
+        AND ($5::varchar[] IS NULL OR r.id=ANY($5)
+          OR ($6::int IS NOT NULL AND ((SELECT version FROM graph_outbox)<>$6
+            OR (SELECT array_agg(id ORDER BY id) FROM visible) IS DISTINCT FROM $7::varchar[])))
+      ORDER BY r.source_time,r.target_time,r.evidence,t.position,r.id
     )
     SELECT coalesce((SELECT jsonb_agg(links) FROM links),'[]') AS links
-    FROM visible WHERE id=$3`,
-      [...params, ids, version],
+    FROM visible WHERE id=$3 AND ${RelationshipHandler.validAnchor}`,
+      [...params, ids, version, allowed],
     );
     return row?.links ?? null;
   }

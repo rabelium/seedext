@@ -40,6 +40,7 @@ import { InfrastructureAdapter, type RequestMessage } from './adapters';
 
 it('keeps API messages aligned with the application handlers’ inputs and mapped responses', () => {
   expectTypeOf<WorkspaceMessages>().toEqualTypeOf<{
+    'relationships.analyze.v1': RequestMessage<RelationshipsHandler['analyze']>;
     'relationships.list.v1': RequestMessage<RelationshipsHandler['list']>;
     'relationships.review.v1': RequestMessage<RelationshipsHandler['review']>;
     'items.shared.v1': RequestMessage<ItemsHandler['shared']>;
@@ -60,6 +61,7 @@ it('keeps API messages aligned with the application handlers’ inputs and mappe
 
 it('keeps domain ports aligned with persistence handlers', () => {
   expectTypeOf<{
+    traverseRelationships: RelationshipHandler['traverse'];
     listRelationships: RelationshipHandler['list'];
     reviewRelationship: RelationshipHandler['review'];
     listSharedItems: ItemHandler['shared'];

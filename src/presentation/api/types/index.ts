@@ -9,3 +9,4 @@ export type { ItemRequest } from './item-request.interface';
 export type { ItemChange } from './item-change.type';
 export type { Relationship } from './relationship.interface';
 export type { ActionWork } from './action-work.interface';
+export type { AnalysisPath } from './analysis-path.interface';

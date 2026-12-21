@@ -42,6 +42,7 @@ it.each([
   'checks review rights independently of the linked items %o',
   async ({ change, accept, allowed }) => {
     const port = {
+      traverseRelationships: vi.fn(),
       listRelationships: vi.fn().mockResolvedValue([{ ...record, ...change }]),
       reviewRelationship: vi.fn().mockResolvedValue(true),
     };

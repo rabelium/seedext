@@ -7,6 +7,7 @@ export interface GraphSnapshot {
   items: {
     id: string;
     meetingId: string;
+    label: 'Action' | 'Decision';
     version: number;
     status: ActionWork['status'] | null;
     evidence: number[];

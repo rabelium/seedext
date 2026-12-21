@@ -56,6 +56,7 @@ export function RelationshipPanel({
       value={{
         links: links.isError ? [] : (links.data ?? []),
         meetingId,
+        path,
         open,
         review: (link, accept) => change.mutate({ link, accept }),
         busy: change.isPending,

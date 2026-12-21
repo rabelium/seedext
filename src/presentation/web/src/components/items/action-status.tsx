@@ -9,6 +9,7 @@ import {
   RotateCcw,
   TriangleAlert,
 } from 'lucide-react';
+import { RelationshipAnalysis } from '@/components/relationships';
 import { Button, IconButton } from '@/components/ui';
 import { WorkspaceHelper } from '@/helpers';
 import type { ActionWork } from './action-work.type';
@@ -210,11 +211,17 @@ export function ActionStatus({ item, work }: { item: Item; work: ActionWork }) {
             <div className="space-y-3">
               <p className="font-medium wrap-anywhere">{item.summary}</p>
               {cancelling ? (
-                <p>
-                  This cancels the action for everyone. Any dependent actions
-                  will stay unchanged and their dependencies will need review.
-                  You can restore this action later.
-                </p>
+                <>
+                  <p>
+                    This cancels the action for everyone. You can restore it
+                    later.
+                  </p>
+                  <RelationshipAnalysis
+                    itemId={item.id}
+                    type="action"
+                    preview
+                  />
+                </>
               ) : (
                 <>
                   <p>

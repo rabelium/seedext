@@ -78,41 +78,43 @@ export function ItemDialog({
         >
           {children}
         </div>
-        <footer className="shrink-0 space-y-3 border-t bg-card px-5 py-4 sm:px-6">
-          {discard ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <p role="alert" className="mr-auto font-medium">
-                Discard your changes?
-              </p>
-              <Button
-                autoFocus
-                variant="outline"
-                onClick={() => setDiscard(false)}
-              >
-                Keep editing
-              </Button>
-              <Button variant="destructive" onClick={onClose}>
-                Discard
-              </Button>
-            </div>
-          ) : (
-            <>
-              {error && (
-                <p role="alert" className="text-error-foreground">
-                  {error}
-                </p>
-              )}
+        {(footer || cancelLabel || error || discard) && (
+          <footer className="shrink-0 space-y-3 border-t bg-card px-5 py-4 sm:px-6">
+            {discard ? (
               <div className="flex flex-wrap items-center justify-end gap-2">
-                {cancelLabel && (
-                  <Button variant="ghost" disabled={busy} onClick={close}>
-                    {cancelLabel}
-                  </Button>
-                )}
-                {footer}
+                <p role="alert" className="mr-auto font-medium">
+                  Discard your changes?
+                </p>
+                <Button
+                  autoFocus
+                  variant="outline"
+                  onClick={() => setDiscard(false)}
+                >
+                  Keep editing
+                </Button>
+                <Button variant="destructive" onClick={onClose}>
+                  Discard
+                </Button>
               </div>
-            </>
-          )}
-        </footer>
+            ) : (
+              <>
+                {error && (
+                  <p role="alert" className="text-error-foreground">
+                    {error}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {cancelLabel && (
+                    <Button variant="ghost" disabled={busy} onClick={close}>
+                      {cancelLabel}
+                    </Button>
+                  )}
+                  {footer}
+                </div>
+              </>
+            )}
+          </footer>
+        )}
       </div>
     </dialog>
   );

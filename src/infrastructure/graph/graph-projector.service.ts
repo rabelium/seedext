@@ -72,7 +72,8 @@ export class GraphProjectorService
       SELECT m.id,m.organization_id AS "organizationId" FROM meetings m
       JOIN extraction_runs r ON r.meeting_id=m.id WHERE r.status='completed'`);
       const items = await db.query<GraphSnapshot['items']>(`
-      SELECT i.id,i.meeting_id AS "meetingId",i.version,i.work_status AS status,r.result->'items'->(i.position-1)->'evidence' AS evidence
+      SELECT i.id,i.meeting_id AS "meetingId",initcap(i.type) AS label,i.version,
+        i.work_status AS status,r.result->'items'->(i.position-1)->'evidence' AS evidence
       FROM items i JOIN extraction_runs r ON r.meeting_id=i.meeting_id
       WHERE r.status='completed' AND i.fields->>'review'<>'dismissed'`);
       const links = await db.query<GraphSnapshot['links']>(`

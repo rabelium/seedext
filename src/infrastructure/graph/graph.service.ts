@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import neo4j, { type Driver } from 'neo4j-driver';
+import { RelationshipQuery } from './queries';
 import type { GraphSnapshot } from './types';
 import { graphConfig } from '../configuration';
 
@@ -49,7 +50,7 @@ export class GraphService implements OnModuleDestroy {
           `
           UNWIND $items AS i
           MATCH (m:SeedextProjection:Meeting {id:i.meetingId})
-          CREATE (m)-[:PRODUCED]->(:SeedextProjection:Item {id:i.id,meetingId:i.meetingId,
+          CREATE (m)-[:PRODUCED]->(:SeedextProjection:Item:$(i.label) {id:i.id,meetingId:i.meetingId,
             organizationId:m.organizationId,version:i.version,status:i.status,evidence:i.evidence})`,
           { items: snapshot.items },
         );
@@ -68,19 +69,15 @@ export class GraphService implements OnModuleDestroy {
     }
   }
 
-  async adjacent(
+  async relationships(
     meetingId: string,
     allowed: string[],
     version: number,
+    itemId?: string,
   ): Promise<string[] | null> {
     const result = await this.graph.executeQuery(
-      `
-      MATCH (:SeedextProjection:Snapshot {version:$version})
-      MATCH (m:SeedextProjection:Meeting {id:$meetingId})
-      OPTIONAL MATCH (m)-[:PRODUCED*0..1]->(n)-[r:BLOCKS|RESULTS_FROM|SUPERSEDES|UPDATES|SUGGESTS]-(other:SeedextProjection)
-      WHERE n.meetingId IN $allowed AND other.meetingId IN $allowed
-      RETURN m.id,collect(DISTINCT r.id) AS ids`,
-      { meetingId, allowed, version },
+      itemId ? RelationshipQuery.traversal : RelationshipQuery.adjacent,
+      { meetingId, allowed, version, itemId: itemId ?? null },
       {
         database: this.config.database,
         routing: neo4j.routing.READ,
