@@ -7,3 +7,4 @@ export type { MeetingRequest } from './meeting-request.interface';
 export type { Item } from './item.interface';
 export type { ItemRequest } from './item-request.interface';
 export type { ItemChange } from './item-change.type';
+export type { Relationship } from './relationship.interface';

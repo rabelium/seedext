@@ -222,7 +222,7 @@ test('only application can import another layer, and only the domain', () => {
       if (role === 'core/application') {
         assert.doesNotMatch(
           source,
-          /\b(?:EventBus|DirectoryQueries|HealthQueries|MeetingQueries|ExtractionPort|ItemPort)\b/,
+          /\b(?:EventBus|DirectoryQueries|HealthQueries|MeetingQueries|ExtractionPort|RelationshipPort|ItemPort)\b/,
           file,
         );
       }

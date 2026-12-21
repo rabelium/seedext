@@ -1,6 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EventBus } from '@rabelium/cqrs';
 import type {
+  RelationshipPort,
+  RelationshipRecord,
+  ReviewRequest,
   ItemPort,
   ItemRequest,
   ItemRecord,
@@ -9,14 +12,13 @@ import type {
   ShareRequest,
   ExtractionRecord,
   ExtractionPort,
-  ExtractionRequest,
   DirectoryQueries,
   HealthQueries,
   MeetingQueries,
   DirectoryEntry,
   MeetingRecord,
+  MeetingRequest,
   OrganizationQuery,
-  TranscriptQuery,
   TranscriptTurnRecord,
   ViewerQuery,
 } from '@seedext/domain';
@@ -25,6 +27,7 @@ import type { RequestMessage } from './request-message.type';
 @Injectable()
 export class InfrastructureAdapter
   implements
+    RelationshipPort,
     ItemPort,
     ExtractionPort,
     DirectoryQueries,
@@ -34,6 +37,12 @@ export class InfrastructureAdapter
   constructor(
     @Inject(EventBus)
     private readonly bus: EventBus<{
+      'store.relationships.list.v1': RequestMessage<
+        RelationshipPort['listRelationships']
+      >;
+      'store.relationships.review.v1': RequestMessage<
+        RelationshipPort['reviewRelationship']
+      >;
       'store.items.shared.v1': RequestMessage<ItemPort['listSharedItems']>;
       'store.items.get.v1': RequestMessage<ItemPort['getItem']>;
       'store.items.correct.v1': RequestMessage<ItemPort['correctItem']>;
@@ -58,6 +67,16 @@ export class InfrastructureAdapter
     }>,
   ) {}
 
+  listRelationships(
+    input: MeetingRequest & { relationId?: string },
+  ): Promise<RelationshipRecord[] | null> {
+    return this.bus.execute('store.relationships.list.v1', input);
+  }
+
+  reviewRelationship(input: ReviewRequest): Promise<boolean> {
+    return this.bus.execute('store.relationships.review.v1', input);
+  }
+
   listSharedItems(input: ViewerQuery): Promise<ItemRecord[]> {
     return this.bus.execute('store.items.shared.v1', input);
   }
@@ -76,11 +95,11 @@ export class InfrastructureAdapter
     return this.bus.execute('store.items.share.v1', input);
   }
 
-  getExtraction(input: ExtractionRequest): Promise<ExtractionRecord | null> {
+  getExtraction(input: MeetingRequest): Promise<ExtractionRecord | null> {
     return this.bus.execute('store.extraction.get.v1', input);
   }
 
-  retryExtraction(input: ExtractionRequest): Promise<boolean> {
+  retryExtraction(input: MeetingRequest): Promise<boolean> {
     return this.bus.execute('store.extraction.retry.v1', input);
   }
 
@@ -102,9 +121,7 @@ export class InfrastructureAdapter
     return this.bus.execute('store.meetings.visible.v1', input);
   }
 
-  getTranscript(
-    input: TranscriptQuery,
-  ): Promise<TranscriptTurnRecord[] | null> {
+  getTranscript(input: MeetingRequest): Promise<TranscriptTurnRecord[] | null> {
     return this.bus.execute('store.meetings.transcript.v1', input);
   }
 }

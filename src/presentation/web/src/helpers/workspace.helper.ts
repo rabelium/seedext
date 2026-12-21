@@ -1,6 +1,10 @@
 export class WorkspaceHelper {
   private static readonly base = '/api/organizations';
 
+  static meetingPath(meetingsPath: string, meetingId: string): string {
+    return meetingsPath + '/' + encodeURIComponent(meetingId);
+  }
+
   static write(
     path: string,
     method: 'PUT' | 'DELETE' | 'POST' | 'PATCH',

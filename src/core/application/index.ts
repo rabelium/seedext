@@ -11,3 +11,4 @@ export type {
 } from './meetings';
 export type { ExtractionHandler, ExtractionResponse } from './extraction';
 export type { ItemsHandler, ItemResponse, ItemChangeResponse } from './items';
+export type { RelationshipsHandler } from './relationships';

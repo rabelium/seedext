@@ -3,7 +3,7 @@ import { QueryHandler } from '@rabelium/cqrs';
 import {
   GetTranscriptUseCase,
   ListMeetingsUseCase,
-  type TranscriptQuery,
+  type MeetingRequest,
   type ViewerQuery,
 } from '@seedext/domain';
 import { meetingsMapper, transcriptMapper } from '../mappers';
@@ -30,7 +30,7 @@ export class MeetingsHandler {
     organizationId,
     userId,
     meetingId,
-  }: TranscriptQuery): Promise<TranscriptResponse> {
+  }: MeetingRequest): Promise<TranscriptResponse> {
     const transcript = await this.getTranscript.execute(
       organizationId,
       userId,

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { LoaderCircle, X } from 'lucide-react';
+import { ArrowLeft, LoaderCircle, X } from 'lucide-react';
+import type { Destination } from '@/components/relationships';
 import { Button, IconButton, Tabs } from '@/components/ui';
 import { WorkspaceHelper } from '@/helpers';
 import type { Extraction } from './extraction.type';
@@ -12,20 +13,24 @@ import type { TranscriptTurn } from './transcript-turn.type';
 
 export function TranscriptPanel({
   meeting,
-  initialView,
+  initial,
+  onOpen,
+  onBack,
   meetingsPath,
   onDismiss,
 }: {
   meeting: MeetingSummary;
-  initialView: MeetingView;
+  initial: Destination;
+  onOpen: (target: Destination, origin: Destination) => void;
+  onBack?: () => void;
   meetingsPath: string;
   onDismiss: () => void;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
-  const [view, setView] = useState(initialView);
-  const [evidence, setEvidence] = useState<number>();
+  const [view, setView] = useState<MeetingView>(initial.view);
+  const [evidence, setEvidence] = useState(initial.turn);
   const citedTurn = useRef<HTMLLIElement>(null);
-  const base = meetingsPath + '/' + encodeURIComponent(meeting.id);
+  const base = WorkspaceHelper.meetingPath(meetingsPath, meeting.id);
   const path = base + '/transcript';
   const transcript = useQuery({
     queryKey: ['transcript', path],
@@ -68,6 +73,14 @@ export function TranscriptPanel({
     return () => dialog.close();
   }, []);
 
+  const loaded = !!items;
+  useLayoutEffect(() => {
+    if (!initial.itemId || !loaded || view !== initial.view) return;
+    const target = document.getElementById('meeting-item-' + initial.itemId);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
+  }, [initial, loaded, view]);
+
   const turns = transcript.data;
   useLayoutEffect(() => {
     if (view !== 'transcript' || !evidence || !turns) return;
@@ -88,7 +101,14 @@ export function TranscriptPanel({
     >
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-start justify-between gap-3 px-4 pt-4 pb-4 sm:px-8 sm:pt-6">
-          <div>
+          {onBack && (
+            <IconButton
+              title="Back to previous item"
+              icon={ArrowLeft}
+              onClick={onBack}
+            />
+          )}
+          <div className="flex-1">
             <h2
               id="transcript-title"
               className="text-xl leading-tight font-semibold tracking-tight sm:text-2xl"
@@ -116,9 +136,11 @@ export function TranscriptPanel({
             <ExtractionResults
               query={extraction}
               type={view}
-              meetingPath={base}
-              ownerName={meeting.ownerName}
-              owner={meeting.access === 'owner'}
+              meeting={meeting}
+              meetingsPath={meetingsPath}
+              open={(target, itemId) =>
+                onOpen(target, { id: meeting.id, view, itemId })
+              }
               onEvidence={(position) => {
                 setEvidence(position);
                 setView('transcript');

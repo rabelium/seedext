@@ -5,3 +5,4 @@ export type {
   ExtractionCommandHandler,
   WorkspaceQueryHandler,
 } from './handlers';
+export type { MeetingRequest } from './types';

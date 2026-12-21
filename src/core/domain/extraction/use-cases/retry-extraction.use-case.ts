@@ -1,10 +1,11 @@
+import type { MeetingRequest } from '../../meetings';
 import { Extraction } from '../models';
-import type { ExtractionPort, ExtractionRequest } from '../ports';
+import type { ExtractionPort } from '../ports';
 
 export class RetryExtractionUseCase {
   constructor(private readonly port: ExtractionPort) {}
 
-  async execute(input: ExtractionRequest): Promise<Extraction | null> {
+  async execute(input: MeetingRequest): Promise<Extraction | null> {
     const queued = await this.port.retryExtraction(input);
     return queued ? new Extraction('queued', null, []) : null;
   }

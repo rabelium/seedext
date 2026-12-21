@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ItemDraftHelper, WorkspaceHelper } from '@/helpers';
 import { Button, IconButton, type IdentityOption } from '@/components/ui';
+import { RelationshipList } from '@/components/relationships';
 import { ItemContext } from './item-context';
 import { ItemEditor } from './item-editor';
 import { ItemHistory } from './item-history';
@@ -76,7 +77,7 @@ export function ItemCard({
     onSettled: async (_message, error) => {
       if (error instanceof TypeError) return;
       await Promise.all(
-        ['extraction', 'shared-items'].map((key) =>
+        ['extraction', 'shared-items', 'relationships'].map((key) =>
           cache.invalidateQueries({ queryKey: [key] }),
         ),
       );
@@ -100,7 +101,12 @@ export function ItemCard({
     setMode(view);
   };
   return (
-    <article aria-labelledby={title} className="space-y-3 py-5">
+    <article
+      id={onEvidence ? 'meeting-item-' + item.id : undefined}
+      tabIndex={onEvidence ? -1 : undefined}
+      aria-labelledby={title}
+      className="space-y-3 py-5 focus:rounded-lg focus:ring-2 focus:ring-ring focus:ring-offset-4 focus:outline-none"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span
@@ -209,6 +215,7 @@ export function ItemCard({
           ))}
         </div>
       )}
+      {onEvidence && <RelationshipList itemId={item.id} />}
       {mode === 'history' && <ItemHistory item={item} />}
       {mode === 'edit' && item.canEdit && (
         <ItemEditor

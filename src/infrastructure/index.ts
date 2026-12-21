@@ -5,3 +5,4 @@ export type {
   ExtractionCommandHandler,
   WorkspaceQueryHandler,
 } from './persistence';
+export type { RelationshipHandler } from './handlers';

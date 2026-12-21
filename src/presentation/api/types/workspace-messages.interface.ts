@@ -8,8 +8,12 @@ import type { MeetingRequest } from './meeting-request.interface';
 import type { MeetingSummary } from './meeting-summary.interface';
 import type { ShareRequest } from './share-request.interface';
 import type { TranscriptTurn } from './transcript-turn.interface';
+import type { Relationship } from './relationship.interface';
+import type { ReviewRequest } from './review-request.interface';
 
 export interface WorkspaceMessages {
+  'relationships.list.v1': Message<MeetingRequest, Relationship[] | null>;
+  'relationships.review.v1': Message<ReviewRequest, boolean>;
   'items.shared.v1': Message<Omit<ItemRequest, 'itemId'>, Item[]>;
   'items.get.v1': Message<ItemRequest, Item | null>;
   'items.correct.v1': Message<

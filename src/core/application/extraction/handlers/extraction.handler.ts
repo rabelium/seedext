@@ -3,7 +3,7 @@ import { CommandHandler, QueryHandler } from '@rabelium/cqrs';
 import {
   GetExtractionUseCase,
   RetryExtractionUseCase,
-  type ExtractionRequest,
+  type MeetingRequest,
 } from '@seedext/domain';
 import { extractionMapper } from '../mappers';
 import type { ExtractionResponse } from '../types';
@@ -16,12 +16,12 @@ export class ExtractionHandler {
   ) {}
 
   @QueryHandler('extraction.get.v1')
-  async get(input: ExtractionRequest): Promise<ExtractionResponse> {
+  async get(input: MeetingRequest): Promise<ExtractionResponse> {
     return extractionMapper.parse(await this.getExtraction.execute(input));
   }
 
   @CommandHandler('extraction.retry.v1')
-  async retry(input: ExtractionRequest): Promise<ExtractionResponse> {
+  async retry(input: MeetingRequest): Promise<ExtractionResponse> {
     return extractionMapper.parse(await this.retryExtraction.execute(input));
   }
 }

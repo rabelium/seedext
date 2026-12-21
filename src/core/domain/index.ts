@@ -4,3 +4,4 @@ export * from './health';
 export * from './meetings';
 export * from './extraction';
 export * from './items';
+export * from './relationships';

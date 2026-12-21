@@ -7,11 +7,11 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
+import type { Destination } from '@/components/relationships';
 import { IconButton } from '@/components/ui';
 import { cn, WorkspaceHelper } from '@/helpers';
 import type { MeetingSummary } from './meeting-summary.type';
 import { meetingViews } from './meeting-views';
-import type { MeetingView } from './meeting-view.type';
 import { TranscriptPanel } from './transcript-panel';
 
 const access = {
@@ -39,10 +39,8 @@ export function MeetingList({
   meetings: MeetingSummary[];
   meetingsPath: string;
 }) {
-  const [selection, setSelection] = useState<{
-    id: string;
-    view: MeetingView;
-  }>();
+  const [history, setHistory] = useState<Destination[]>([]);
+  const selection = history.at(-1);
   const selected = meetings.find((meeting) => meeting.id === selection?.id);
   return (
     <>
@@ -153,7 +151,7 @@ export function MeetingList({
                         }
                         aria-haspopup="dialog"
                         onClick={() =>
-                          setSelection({ id: meeting.id, view: value })
+                          setHistory([{ id: meeting.id, view: value }])
                         }
                       />
                     ))}
@@ -167,9 +165,18 @@ export function MeetingList({
       {selected && selection && (
         <TranscriptPanel
           meeting={selected}
-          initialView={selection.view}
+          key={history.length}
+          initial={selection}
+          onOpen={(target, origin) =>
+            setHistory([...history.slice(0, -1), origin, target])
+          }
+          onBack={
+            history.length > 1
+              ? () => setHistory(history.slice(0, -1))
+              : undefined
+          }
           meetingsPath={meetingsPath}
-          onDismiss={() => setSelection(undefined)}
+          onDismiss={() => setHistory([])}
         />
       )}
     </>

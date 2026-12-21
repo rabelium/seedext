@@ -3,6 +3,7 @@ import { CqrsModule, EventBus } from '@rabelium/cqrs';
 import type { WorkspaceMessages } from '@seedext/api';
 import {
   ApplicationModule,
+  type RelationshipsHandler,
   type ItemsHandler,
   type ExtractionHandler,
   type DirectoryHandler,
@@ -15,6 +16,7 @@ import {
   Item,
   GetExtractionUseCase,
   GetTranscriptUseCase,
+  type RelationshipPort,
   type ItemPort,
   type ExtractionPort,
   type DirectoryQueries,
@@ -29,6 +31,7 @@ import {
   User,
 } from '@seedext/domain';
 import type {
+  RelationshipHandler,
   ItemHandler,
   ExtractionCommandHandler,
   WorkspaceQueryHandler,
@@ -37,6 +40,8 @@ import { InfrastructureAdapter, type RequestMessage } from './adapters';
 
 it('keeps API messages aligned with the application handlers’ inputs and mapped responses', () => {
   expectTypeOf<WorkspaceMessages>().toEqualTypeOf<{
+    'relationships.list.v1': RequestMessage<RelationshipsHandler['list']>;
+    'relationships.review.v1': RequestMessage<RelationshipsHandler['review']>;
     'items.shared.v1': RequestMessage<ItemsHandler['shared']>;
     'items.get.v1': RequestMessage<ItemsHandler['get']>;
     'items.correct.v1': RequestMessage<ItemsHandler['correct']>;
@@ -54,6 +59,8 @@ it('keeps API messages aligned with the application handlers’ inputs and mappe
 
 it('keeps domain ports aligned with persistence handlers', () => {
   expectTypeOf<{
+    listRelationships: RelationshipHandler['list'];
+    reviewRelationship: RelationshipHandler['review'];
     listSharedItems: ItemHandler['shared'];
     getItem: ItemHandler['get'];
     correctItem: ItemHandler['correct'];
@@ -65,7 +72,11 @@ it('keeps domain ports aligned with persistence handlers', () => {
     listMeetings: WorkspaceQueryHandler['meetings'];
     getTranscript: WorkspaceQueryHandler['transcript'];
   }>().toExtend<
-    ItemPort & ExtractionPort & DirectoryQueries & MeetingQueries
+    RelationshipPort &
+      ItemPort &
+      ExtractionPort &
+      DirectoryQueries &
+      MeetingQueries
   >();
 });
 

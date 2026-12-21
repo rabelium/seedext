@@ -6,8 +6,12 @@ import {
   TranscriptExtractor,
 } from './extraction';
 import { extractionConfig, graphConfig } from './configuration';
-import { GraphService } from './graph';
-import { InfrastructureHealthHandler } from './handlers';
+import {
+  GraphService,
+  GraphProjectorService,
+  SimulatedRelationshipsService,
+} from './graph';
+import { InfrastructureHealthHandler, RelationshipHandler } from './handlers';
 import { PersistenceModule, PersistenceService } from './persistence';
 
 @Module({
@@ -17,7 +21,10 @@ import { PersistenceModule, PersistenceService } from './persistence';
     ConfigModule.forFeature(extractionConfig),
   ],
   providers: [
+    RelationshipHandler,
     GraphService,
+    GraphProjectorService,
+    SimulatedRelationshipsService,
     InfrastructureHealthHandler,
     ExtractionWorkerService,
     { provide: TranscriptExtractor, useClass: SimulatedExtractorService },

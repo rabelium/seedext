@@ -300,6 +300,259 @@ test(
 );
 
 test(
+  'projects evidence, gates both endpoints and reviews suggestions independently',
+  { timeout: 60000 },
+  async () => {
+    const base =
+      'http://' +
+      (await compose('port', 'app', '3000')) +
+      '/api/organizations/';
+    const path = (user, meeting, org = 'org-tilleul') =>
+      base + org + '/users/' + user + '/meetings/' + meeting + '/relationships';
+    const read = async (url) => {
+      const response = await fetch(url);
+      assert.equal(response.status, 200, url);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      return response.json();
+    };
+    const extraction =
+      base + 'org-tilleul/users/u-102/meetings/m-003/extraction';
+    await vi.waitFor(
+      async () => {
+        // The simulator fails this meeting once, even when running this test alone.
+        const { status } = await read(extraction);
+        if (status === 'failed') {
+          assert.equal(
+            (await fetch(extraction + '/retry', { method: 'POST' })).status,
+            202,
+          );
+        }
+        assert.equal(status, 'completed');
+        assert.equal(
+          await sql(`SELECT published=version AND NOT EXISTS (
+        SELECT 1 FROM extraction_runs WHERE status<>'completed'
+      ) FROM graph_outbox`),
+          't',
+        );
+      },
+      { interval: 500, timeout: 40000 },
+    );
+    const projected = await compose(
+      'exec',
+      '-T',
+      'neo4j',
+      'sh',
+      '-c',
+      'cypher-shell --format plain -u "${NEO4J_AUTH%%/*}" -p "${NEO4J_AUTH#*/}" "MATCH (:Meeting {id: \'m-003\'})-[:PRODUCED]->(:Item)-[r:SUPERSEDES]->(:Item {meetingId: \'m-001\'}) RETURN count(r)"',
+    );
+    assert.match(projected, /\n1$/);
+    const third = await read(path('u-102', 'm-003'));
+    const replacement = third.find((link) => link.kind === 'SUPERSEDES');
+    assert.equal(replacement.target.meetingId, 'm-001');
+    assert.deepEqual(replacement.evidence, [1, 2, 3, 4]);
+    assert(
+      third.some(
+        (link) =>
+          link.kind === 'RESULTS_FROM' &&
+          link.target.itemId === replacement.source.itemId,
+      ),
+    );
+    const workshop = path('u-101', 'm-004');
+    const links = await read(workshop);
+    const progress = links.filter((link) => link.kind === 'UPDATES');
+    assert.deepEqual(
+      progress.map((link) => link.evidence),
+      [
+        [16, 17, 18],
+        [15, 16],
+      ],
+    );
+    assert.equal(progress[0].target.itemId, progress[1].target.itemId);
+    assert(
+      (await read(path('u-102', 'm-002'))).some(
+        (link) =>
+          link.kind === 'BLOCKS' && link.target.summary.includes('Mans'),
+      ),
+    );
+    assert.equal((await fetch(path('u-102', 'm-010'))).status, 404);
+    const external = await read(path('u-103', 'm-010'));
+    assert.equal(external.length, 2);
+    assert(
+      external.every(
+        (link) =>
+          link.source.meetingId === 'm-010' &&
+          link.target.meetingId === 'm-010' &&
+          !link.canDismiss &&
+          !link.canAccept,
+      ),
+    );
+    assert.equal(
+      (await fetch(path('u-103', 'm-010', 'org-trois-rivieres'))).status,
+      404,
+    );
+    // The stand-up has no new actions. Its progress is visible only to readers of both meetings.
+    const project = (user) => read(path(user, 'm-007', 'org-trois-rivieres'));
+    assert(
+      (await project('u-210')).some(
+        (link) => link.kind === 'UPDATES' && link.source.meetingId === 'm-008',
+      ),
+    );
+    assert(
+      !(await project('u-201')).some(
+        (link) => link.source.meetingId === 'm-008',
+      ),
+    );
+    const suggestion = links.find((link) => link.reason);
+    assert.equal(
+      (await fetch(workshop + '/' + suggestion.id, { method: 'DELETE' }))
+        .status,
+      404,
+    );
+    const owner = path('u-102', 'm-004');
+    assert.equal(
+      (await fetch(owner + '/' + suggestion.id, { method: 'PUT' })).status,
+      404,
+    );
+    assert.equal(
+      (await fetch(owner + '/' + suggestion.id, { method: 'DELETE' })).status,
+      204,
+    );
+    assert(!(await read(owner)).some((link) => link.id === suggestion.id));
+    assert.equal(
+      await sql('SELECT actor_id,accepted FROM relation_reviews'),
+      'u-102|f',
+    );
+    await sql(
+      "DELETE FROM meeting_shares WHERE user_id='u-101' AND meeting_id='m-003'",
+    );
+    try {
+      assert(
+        !(await read(workshop)).some(
+          (link) => link.source.meetingId === 'm-003',
+        ),
+      );
+      assert.equal((await fetch(path('u-101', 'm-003'))).status, 404);
+    } finally {
+      await sql(
+        "INSERT INTO meeting_shares(organization_id,meeting_id,user_id) VALUES('org-tilleul','m-003','u-101')",
+      );
+    }
+    await assert.rejects(
+      sql(`INSERT INTO item_relations(organization_id,source_meeting_id,source_id,target_id,kind,evidence)
+ SELECT organization_id,source_meeting_id,target_id,source_id,kind,evidence FROM item_relations
+ WHERE kind='BLOCKS' AND source_meeting_id='m-002'`),
+      /Cyclic prerequisite/,
+    );
+
+    // Returning an action to review suspends its prerequisite, even for an
+    // initially clear link. Dismissing just that link leaves the action intact.
+    const week = path('u-102', 'm-002');
+    const blocked = (await read(week)).find((link) => link.kind === 'BLOCKS');
+    const item =
+      base + 'org-tilleul/users/u-102/items/' + blocked.source.itemId;
+    assert.equal(
+      (
+        await fetch(item, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ version: 1, review: 'pending' }),
+        })
+      ).status,
+      204,
+    );
+    const paused = (await read(week)).find((link) => link.id === blocked.id);
+    assert.equal(paused.canDismiss, true);
+    assert.equal(paused.canAccept, false);
+    assert.equal(
+      (await fetch(week + '/' + blocked.id, { method: 'DELETE' })).status,
+      204,
+    );
+    assert.equal((await read(item)).review, 'pending');
+  },
+);
+
+test(
+  'keeps link review available offline and projects accepted suggestions on recovery',
+  { timeout: 120000 },
+  async () => {
+    const base =
+      'http://' +
+      (await compose('port', 'app', '3000')) +
+      '/api/organizations/org-trois-rivieres/users/u-212';
+    const url = base + '/meetings/m-012/relationships';
+    const read = async () => {
+      const response = await fetch(url);
+      assert.equal(response.status, 200);
+      const links = await response.json();
+      assert.equal(links.length, 1);
+      return links[0];
+    };
+    const suggestion = await vi.waitFor(read, {
+      interval: 500,
+      timeout: 40000,
+    });
+    assert.equal(suggestion.kind, 'BLOCKS');
+    assert.equal(suggestion.canAccept, false);
+    assert.equal(suggestion.canDismiss, true);
+    // A connected but stalled driver must leave time for the SQL fallback.
+    await vi.waitFor(
+      async () => {
+        assert.equal(
+          await sql('SELECT published=version FROM graph_outbox'),
+          't',
+        );
+      },
+      { interval: 500, timeout: 20000 },
+    );
+    await compose('pause', 'neo4j');
+    try {
+      assert.deepEqual(await read(), suggestion);
+    } finally {
+      await compose('unpause', 'neo4j');
+    }
+    await compose('stop', 'neo4j');
+    try {
+      const corrected = await fetch(
+        base + '/items/' + suggestion.source.itemId,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            version: 1,
+            review: 'confirmed',
+            assignees: ['Test reviewer'],
+          }),
+        },
+      );
+      assert.equal(corrected.status, 204);
+      assert.equal((await read()).canAccept, true);
+      const accept = () => fetch(url + '/' + suggestion.id, { method: 'PUT' });
+      assert.equal((await accept()).status, 204);
+      assert.equal((await accept()).status, 404);
+      assert.equal((await read()).reason, null);
+      assert.equal(
+        await sql('SELECT version>published FROM graph_outbox'),
+        't',
+      );
+    } finally {
+      await compose('up', '--wait', '--wait-timeout', '60', 'neo4j');
+    }
+    await vi.waitFor(
+      async () =>
+        assert.equal(
+          await sql('SELECT version=published FROM graph_outbox'),
+          't',
+        ),
+      { interval: 500, timeout: 20000 },
+    );
+    const projected = await read();
+    assert.equal(projected.id, suggestion.id);
+    assert.equal(projected.reason, null);
+    assert.equal(projected.canDismiss, false);
+  },
+);
+
+test(
   'corrects and shares individual items without extending meeting access',
   { timeout: 60000 },
   async () => {
@@ -416,6 +669,7 @@ test(
         link(other),
         '/meetings/m-003/extraction',
         '/meetings/m-003/transcript',
+        '/meetings/m-003/relationships',
       ]) {
         assert.equal((await fetch(recipient + path)).status, 404);
       }
@@ -517,7 +771,7 @@ test(
   'Compose migrates and seeds on startup without overwriting changes on restart',
   { timeout: 60_000 },
   async () => {
-    assert.equal(await sql('SELECT count(*) FROM migrations'), '4');
+    assert.equal(await sql('SELECT count(*) FROM migrations'), '5');
     assert.equal(
       await sql(`
     SELECT (SELECT count(*) FROM organizations), (SELECT count(*) FROM users),
@@ -546,6 +800,7 @@ test(
       /foreign key constraint/,
     );
 
+    await db('revert');
     await db('revert');
     // Revert extraction first, then simulate an installation without external sharing.
     await db('revert');
@@ -617,6 +872,7 @@ test(
     assert.match(await compose('logs', 'app'), /Inserted 0 of 12/);
     assert.match(await db('seed'), /Inserted 0 of 12/);
     assert.equal(await sql(recipients), '');
+    await db('revert');
     await db('revert');
     await db('revert');
     await db('revert');

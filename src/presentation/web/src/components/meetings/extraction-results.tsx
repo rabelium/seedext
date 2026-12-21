@@ -4,27 +4,33 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { LoaderCircle, RefreshCw } from 'lucide-react';
+import {
+  RelationshipPanel,
+  type Destination,
+} from '@/components/relationships';
 import { ItemList, type Item } from '@/components/items';
 import { Button } from '@/components/ui';
 import { WorkspaceHelper } from '@/helpers';
 import type { Extraction } from './extraction.type';
+import type { MeetingSummary } from './meeting-summary.type';
 
 export function ExtractionResults({
-  meetingPath,
+  meeting,
+  meetingsPath,
+  open,
   query,
   type,
-  ownerName,
-  owner,
   onEvidence,
 }: {
-  meetingPath: string;
+  meeting: MeetingSummary;
+  meetingsPath: string;
+  open: (target: Destination, originItem?: string) => void;
   query: UseQueryResult<Extraction>;
   type: Item['type'];
-  ownerName: string;
-  owner: boolean;
   onEvidence: (position: number) => void;
 }) {
   const client = useQueryClient();
+  const meetingPath = WorkspaceHelper.meetingPath(meetingsPath, meeting.id);
   const retry = useMutation({
     mutationFn: async () => {
       const response = await WorkspaceHelper.write(
@@ -72,7 +78,7 @@ export function ExtractionResults({
     return (
       <div role="alert" className="space-y-3 p-8 text-center text-sm">
         <p>Analysis failed. The transcript is still available.</p>
-        {owner ? (
+        {meeting.access === 'owner' ? (
           <Button
             variant="outline"
             disabled={retry.isPending}
@@ -100,22 +106,29 @@ export function ExtractionResults({
           Simulated extraction
         </p>
       )}
-      {items.length ? (
-        <ItemList
-          items={items}
-          onEvidence={onEvidence}
-          transcriptPath={meetingPath + '/transcript'}
-          ownerName={ownerName}
-        />
-      ) : (
-        <p
-          role="status"
-          className="py-12 text-center text-sm text-muted-foreground"
-        >
-          No {type === 'action' ? 'actions' : 'decisions'} found in this
-          meeting.
-        </p>
-      )}
+      <RelationshipPanel
+        meetingId={meeting.id}
+        meetingsPath={meetingsPath}
+        actions={type === 'action'}
+        open={open}
+      >
+        {items.length ? (
+          <ItemList
+            items={items}
+            onEvidence={onEvidence}
+            transcriptPath={meetingPath + '/transcript'}
+            ownerName={meeting.ownerName}
+          />
+        ) : (
+          <p
+            role="status"
+            className="py-12 text-center text-sm text-muted-foreground"
+          >
+            No {type === 'action' ? 'actions' : 'decisions'} found in this
+            meeting.
+          </p>
+        )}
+      </RelationshipPanel>
     </div>
   );
 }

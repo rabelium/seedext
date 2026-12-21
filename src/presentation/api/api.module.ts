@@ -5,6 +5,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import {
+  RelationshipsController,
   ItemsController,
   ExtractionController,
   HealthController,
@@ -14,6 +15,7 @@ import {
 
 @Module({
   controllers: [
+    RelationshipsController,
     ItemsController,
     ExtractionController,
     HealthController,
