@@ -4,17 +4,18 @@ import { IsNull, type DataSource, type EntityManager } from 'typeorm';
 import {
   ExtractionAttempt,
   ExtractionRun,
-  Item,
   ItemRelation,
   Meeting,
   TranscriptTurn,
 } from '../persistence/entities';
 import type {
   ExtractionJob,
+  RelationshipBatch,
+  ExtractionInput,
   ExtractionUsage,
-  RelationshipInput,
 } from './types';
 import { RelationshipContextHelper, RelationshipHelper } from './helpers';
+import { RetrievalService } from './retrieval.service';
 import { TranscriptExtractor } from './transcript-extractor.port';
 
 @Injectable()
@@ -22,6 +23,7 @@ export class RelationshipDetectionService {
   constructor(
     @InjectDataSource() private readonly source: DataSource,
     private readonly extractor: TranscriptExtractor,
+    private readonly retrieval: RetrievalService,
   ) {}
 
   async claim(): Promise<ExtractionJob | undefined> {
@@ -61,46 +63,6 @@ export class RelationshipDetectionService {
     return job;
   }
 
-  private async candidates(
-    db: EntityManager,
-    meeting: Meeting,
-  ): Promise<RelationshipInput['items']> {
-    return db
-      .createQueryBuilder(Item, 'item')
-      .innerJoin(Meeting, 'm', 'm.id=item.meetingId')
-      .innerJoin(
-        ExtractionRun,
-        'r',
-        "r.meetingId=m.id AND r.status='completed'",
-      )
-      .innerJoin(
-        'meeting_readers',
-        'access',
-        'access.meeting_id=m.id AND access.user_id=:owner',
-      )
-      .where('m.organizationId=:org AND (m.id=:id OR m.startedAt < :start)', {
-        org: meeting.organizationId,
-        id: meeting.id,
-        start: meeting.startedAt,
-        owner: meeting.ownerId,
-      })
-      .andWhere("item.review <> 'dismissed'")
-      .select('item.id', 'id')
-      .addSelect('item.meetingId', 'meetingId')
-      .addSelect('m.startedAt', 'startedAt')
-      .addSelect('m.title', 'title')
-      .addSelect('item.version', 'version')
-      .addSelect('item.summary', 'summary')
-      .addSelect('item.type', 'type')
-      .addSelect('item.assignees', 'assignees')
-      .addSelect('item.review', 'review')
-      .addSelect("r.result->'items'->(item.position-1)->'evidence'", 'evidence')
-      .orderBy('m.startedAt', 'DESC')
-      .addOrderBy('m.id')
-      .addOrderBy('item.position')
-      .getRawMany<RelationshipInput['items'][number]>();
-  }
-
   async process(
     job: ExtractionJob,
     signal: AbortSignal,
@@ -110,13 +72,19 @@ export class RelationshipDetectionService {
     const meeting = await this.source
       .getRepository(Meeting)
       .findOneByOrFail({ id: meetingId });
-    const items = await this.candidates(this.source.manager, meeting);
+
     const turns = await this.source
       .getRepository(TranscriptTurn)
       .find({ where: { meetingId }, order: { position: 'ASC' } });
+    const history = await this.retrieval.retrieve(
+      this.source.manager,
+      meeting,
+      turns,
+      'relationships',
+    );
     const context = RelationshipContextHelper.prepare({
       meeting,
-      items,
+      items: history.items,
       turns,
     });
     const links =
@@ -141,33 +109,58 @@ export class RelationshipDetectionService {
       if (!claimed.affected) return;
       // No provider calls while holding locks. Reject stale or revoked context,
       // even when a particular historical item was not returned as an endpoint.
-      const current = await this.candidates(db, meeting);
-      if (
-        current.length !== items.length ||
-        current.some(
-          (item, index) =>
-            item.id !== items[index].id ||
-            item.version !== items[index].version,
-        )
-      )
-        throw new Error('Relationship context changed');
-      // Keep every human decision, including dismissals. Retire the old
-      // unreviewed fixture links only after a successful replacement.
-      await this.retireUnreviewedLinks(db, meetingId);
-      if (links.length)
-        await db
-          .createQueryBuilder()
-          .insert()
-          .into(ItemRelation)
-          .values(links)
-          .orIgnore()
-          .execute();
+      await this.retrieval.verify(db, meeting, history, 'relationships');
+      await this.publish(db, meetingId, links);
       await db.update(
         ExtractionAttempt,
         { ...job, stage: 'relationships', outcome: IsNull() },
         { outcome: 'completed', updatedAt: () => 'now()' },
       );
     });
+  }
+
+  async publishCombined(
+    db: EntityManager,
+    meeting: Meeting,
+    { history, turns }: Required<ExtractionInput>,
+    batch: RelationshipBatch,
+  ): Promise<void> {
+    const current = await this.retrieval.candidates(db, meeting, {
+      currentOnly: true,
+    });
+    const links = RelationshipHelper.resolve(
+      {
+        meeting,
+        items: current,
+        positions: new Set(turns.map((turn) => turn.position)),
+      },
+      batch,
+      history.items,
+    );
+    await this.publish(db, meeting.id, links);
+    await db.update(
+      ExtractionRun,
+      { meetingId: meeting.id },
+      { relationshipStatus: 'completed' },
+    );
+  }
+
+  private async publish(
+    db: EntityManager,
+    meetingId: string,
+    links: Omit<ItemRelation, 'id'>[],
+  ): Promise<void> {
+    // Keep every human decision, including dismissals. Retire the old
+    // unreviewed fixture links only after a successful replacement.
+    await this.retireUnreviewedLinks(db, meetingId);
+    if (links.length)
+      await db
+        .createQueryBuilder()
+        .insert()
+        .into(ItemRelation)
+        .values(links)
+        .orIgnore()
+        .execute();
   }
 
   private async retireUnreviewedLinks(

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import {
   ExtractionWorkerService,
   RelationshipDetectionService,
+  RetrievalService,
   OpenAiExtractorService,
   TranscriptExtractor,
 } from './extraction';
@@ -24,6 +25,7 @@ import { PersistenceModule, PersistenceService } from './persistence';
     InfrastructureHealthHandler,
     ExtractionWorkerService,
     RelationshipDetectionService,
+    RetrievalService,
     { provide: TranscriptExtractor, useClass: OpenAiExtractorService },
   ],
 })

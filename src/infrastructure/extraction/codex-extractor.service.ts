@@ -25,7 +25,7 @@ export class CodexExtractorService
   }
 
   get version(): string {
-    return 'codex-v1:' + (this.config.model ?? 'default');
+    return 'codex-v2:' + (this.config.model ?? 'default');
   }
 
   async onModuleInit(): Promise<void> {

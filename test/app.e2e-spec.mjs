@@ -253,7 +253,7 @@ test(
     }
     const run = await read(owner);
     assert.equal(
-      await sql(`SELECT count(*) FROM extraction_runs WHERE provider='openai-v1:test-model'
+      await sql(`SELECT count(*) FROM extraction_runs WHERE provider='openai-v2:test-model'
       AND (result->>'inputTokens')::int > 0 AND (result->>'outputTokens')::int > 0`),
       '12',
     );
@@ -308,6 +308,11 @@ test(
     assert.deepEqual(empty, {
       status: 'completed',
       relationshipStatus: 'completed',
+      profile: {
+        overview: 'Weekly review',
+        topics: ['Planning'],
+        entities: [],
+      },
       items: [],
     });
 
@@ -339,7 +344,12 @@ test(
       await sql(
         "SELECT count(*),sum(input_tokens) FROM extraction_attempts WHERE stage='relationships' AND outcome='completed'",
       ),
-      '13|1300',
+      '6|600',
+    );
+    assert.equal(
+      await sql(`SELECT attempt,relationship_attempt,status,relationship_status,
+      jsonb_array_length(result->'items')>0 FROM extraction_runs WHERE meeting_id='m-005'`),
+      '1|1|completed|completed|t',
     );
     // Simulate a process killed mid-run, then confirm only the abandoned job is reclaimed.
     await sql(`
@@ -630,6 +640,12 @@ test(
       // Exercise the production Cypher directly so the SQL fallback cannot
       // conceal a broken traversal or a path through a private meeting.
       const version = await sql('SELECT published FROM graph_outbox');
+      const neighbors = await cypher(
+        '-P',
+        `{version:${version},ids:${JSON.stringify([first, items[5].id, last])}}`,
+        `CALL () { ${RelationshipQuery.neighbors} } RETURN size(edges)`,
+      );
+      assert.match(neighbors, /\n1$/);
       const traverse = async (itemId, allowed) => {
         const result = await cypher(
           '-P',

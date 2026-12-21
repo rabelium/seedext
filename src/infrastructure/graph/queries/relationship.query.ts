@@ -1,4 +1,10 @@
 export class RelationshipQuery {
+  static readonly neighbors = `
+    MATCH (snapshot:SeedextProjection:Snapshot {version:$version})
+    OPTIONAL MATCH (a:SeedextProjection:Item)-[:BLOCKS|RESULTS_FROM|SUPERSEDES]->(b:SeedextProjection:Item)
+    WHERE a.id IN $ids AND b.id IN $ids
+    RETURN snapshot.version AS version, collect(a {source:a.id, target:b.id}) AS edges`;
+
   static readonly adjacent = `
     MATCH (:SeedextProjection:Snapshot {version:$version})
     MATCH (m:SeedextProjection:Meeting {id:$meetingId})

@@ -7,3 +7,6 @@ export type { StructuredRequest } from './structured-request.interface';
 export type { RelationshipBatch } from './relationship-batch.type';
 export type { RelationshipInput } from './relationship-input.interface';
 export type { RelationshipContext } from './relationship-context.interface';
+export type { ExtractionDraft } from './extraction-draft.interface';
+export type { RetrievedHistory } from './retrieved-history.interface';
+export type { PendingExtraction } from './pending-extraction.interface';

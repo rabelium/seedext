@@ -171,6 +171,7 @@ export class WorkspaceQueryHandler {
       .innerJoin(ExtractionRun, 'run', 'run.meetingId = meeting.id')
       .select('run.status', 'status')
       .addSelect('run.relationshipStatus', 'relationshipStatus')
+      .addSelect("run.result->'profile'", 'profile')
       .getRawOne<Omit<ExtractionRow, 'items'>>();
     if (!run) return null;
     if (!this.configured && run.status !== 'completed')
@@ -185,7 +186,14 @@ export class WorkspaceQueryHandler {
         : !this.configured && run.relationshipStatus !== 'completed'
           ? 'unconfigured'
           : run.relationshipStatus;
-    return { status: run.status, relationshipStatus, items };
+    return {
+      status: run.status,
+      relationshipStatus,
+      items,
+      ...(run.status === 'completed' && run.profile
+        ? { profile: run.profile }
+        : {}),
+    };
   }
 
   private async visibleMeetings(

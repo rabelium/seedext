@@ -232,6 +232,9 @@ export function ItemCard({
           ))}
         </div>
       )}
+      {onEvidence && action && item.evidence?.length ? (
+        <RelationshipList itemId={item.id} originalTurn={item.evidence[0]} />
+      ) : null}
       {onEvidence && <RelationshipList itemId={item.id} />}
       {mode === 'analysis' && canAnalyze && (
         <ItemDialog

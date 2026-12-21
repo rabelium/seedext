@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import neo4j, { type Driver } from 'neo4j-driver';
 import { RelationshipQuery } from './queries';
-import type { GraphSnapshot } from './types';
+import type { GraphSnapshot, RetrievalEdge } from './types';
 import { graphConfig } from '../configuration';
 
 @Injectable()
@@ -67,6 +67,22 @@ export class GraphService implements OnModuleDestroy {
     } finally {
       await session.close();
     }
+  }
+
+  async neighbors(
+    ids: string[],
+    version: number,
+  ): Promise<RetrievalEdge[] | null> {
+    const result = await this.graph.executeQuery(
+      RelationshipQuery.neighbors,
+      { ids, version },
+      {
+        database: this.config.database,
+        routing: neo4j.routing.READ,
+        transactionConfig: { timeout: 1000 },
+      },
+    );
+    return result.records[0]?.get('edges') ?? null;
   }
 
   async relationships(

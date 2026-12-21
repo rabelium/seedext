@@ -33,6 +33,7 @@ const action = {
   reviewReason: null,
   replaces: null,
 };
+const profile = { overview: 'Minutes', topics: ['Planning'], entities: [] };
 const response = {
   status: 'completed',
   output: [
@@ -42,7 +43,11 @@ const response = {
       content: [
         {
           type: 'output_text',
-          text: JSON.stringify({ items: [action], withdrawn: [] }),
+          text: JSON.stringify({
+            items: [action],
+            withdrawn: [],
+            profile,
+          }),
         },
       ],
     },
@@ -61,16 +66,19 @@ it('requests strict, private structured output with the local Paris date and onl
   const send = vi.fn().mockResolvedValue(Response.json(response));
   vi.stubGlobal('fetch', send);
   const record = vi.fn();
-  expect(await extractor.extract(input, signal, record)).toEqual([
-    {
-      type: 'action',
-      summary: action.summary,
-      assignees: action.assignees,
-      deadline: '2026-10-21T23:59',
-      evidence: [1],
-      reviewReason: null,
-    },
-  ]);
+  expect(await extractor.extract(input, signal, record)).toEqual({
+    profile,
+    items: [
+      {
+        type: 'action',
+        summary: action.summary,
+        assignees: action.assignees,
+        deadline: '2026-10-21T23:59',
+        evidence: [1],
+        reviewReason: null,
+      },
+    ],
+  });
   const [url, options] = send.mock.calls[0];
   expect(url).toBe(config.endpoint);
   const request = JSON.parse(options.body);
@@ -104,6 +112,7 @@ it('requests strict, private structured output with the local Paris date and onl
     localStart: '2026-10-20 01:30',
     timeZone: 'Europe/Paris',
     participants: input.participants,
+    history: [],
     prior: [],
     turns: [[1, 'A', turn.text]],
   });
@@ -138,6 +147,7 @@ it.each([
             type: 'output_text',
             text: JSON.stringify({
               items: [{ ...action, ...patch }],
+              profile,
               withdrawn: [],
             }),
           },
@@ -188,4 +198,117 @@ it('cannot use a configured API key while Codex is selected', async () => {
   expect(disabled.enabled).toBe(false);
   await expect(disabled.extract(input, signal, vi.fn())).rejects.toThrow();
   expect(send).not.toHaveBeenCalled();
+});
+
+it('uses a single request for cited progress without creating another action', async () => {
+  const observation = {
+    kind: 'UPDATES',
+    source: null,
+    target: 101,
+    evidence: [1],
+    proposal: null,
+    reason: null,
+    observation: 'Still in progress.',
+  };
+  const send = vi.fn().mockResolvedValue(
+    Response.json({
+      ...response,
+      output: [
+        {
+          type: 'message',
+          role: 'assistant',
+          content: [
+            {
+              type: 'output_text',
+              text: JSON.stringify({
+                profile,
+                items: [],
+                links: [observation],
+                withdrawn: [],
+              }),
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  vi.stubGlobal('fetch', send);
+  const history = {
+    combined: true,
+    items: [
+      {
+        id: 'private-id',
+        version: 1,
+        meetingId: 'earlier-id',
+        title: 'Planning',
+        startedAt: new Date('2026-10-12'),
+        type: 'action' as const,
+        assignees: ['Alexa Gray'],
+        summary: 'Send minutes',
+        review: 'confirmed' as const,
+        evidence: [2],
+      },
+    ],
+  };
+  const draft = await extractor.extract({ ...input, history }, signal, vi.fn());
+  expect(draft).toEqual({
+    items: [],
+    profile,
+    relationships: { links: [observation] },
+  });
+  expect(send).toHaveBeenCalledOnce();
+  const payload = JSON.parse(JSON.parse(send.mock.calls[0][1].body).input);
+  expect(payload.history[0].slice(0, 3)).toEqual([
+    101,
+    'action',
+    'Send minutes',
+  ]);
+  expect(JSON.stringify(payload)).not.toMatch(/private-id|earlier-id/);
+});
+
+it('keeps valid outcomes and defers malformed links to the independent relationship job', async () => {
+  const output = structuredClone(response);
+  output.output[0].content[0].text = JSON.stringify({
+    items: [action],
+    withdrawn: [],
+    profile,
+    links: [{ target: 0 }],
+  });
+  const send = vi.fn().mockResolvedValue(Response.json(output));
+  vi.stubGlobal('fetch', send);
+  const draft = await extractor.extract(
+    { ...input, history: { items: [], combined: true } },
+    signal,
+    vi.fn(),
+  );
+  expect(draft.items).toMatchObject([{ summary: action.summary }]);
+  expect(draft.relationships).toBeUndefined();
+  expect(send).toHaveBeenCalledOnce();
+});
+
+it('omits the relationship schema and instructions from separate item requests', async () => {
+  const send = vi.fn().mockResolvedValue(Response.json(response));
+  vi.stubGlobal('fetch', send);
+  await extractor.extract(input, signal, vi.fn());
+  const request = JSON.parse(send.mock.calls[0][1].body);
+  expect(request.text.format.schema.properties).not.toHaveProperty('links');
+  expect(request.instructions).not.toContain('UPDATES');
+});
+
+it('stops before sending another segment when the history is no longer authorized', async () => {
+  const send = vi.fn().mockResolvedValue(Response.json(response));
+  vi.stubGlobal('fetch', send);
+  const turns = [1, 2].map((position) => ({
+    ...turn,
+    position,
+    text: 'a'.repeat(20_000),
+  }));
+  const verify = vi.fn().mockRejectedValue(new Error('Revoked'));
+  const record = vi.fn();
+  await expect(
+    extractor.extract({ ...input, turns }, signal, record, verify),
+  ).rejects.toThrow('Revoked');
+  expect(send).toHaveBeenCalledOnce();
+  expect(record).toHaveBeenCalledOnce();
+  expect(verify).toHaveBeenCalledOnce();
 });

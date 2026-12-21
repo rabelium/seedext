@@ -142,6 +142,31 @@ export function ExtractionResults({
           )}
         </div>
       )}
+      {run.profile && (
+        <section
+          aria-label="Meeting overview"
+          className="space-y-2 pb-1 text-sm"
+        >
+          <p className="text-xs font-medium text-muted-foreground">
+            AI overview
+          </p>
+          <p className="leading-relaxed wrap-anywhere">
+            {run.profile.overview}
+          </p>
+          {run.profile.topics.length > 0 && (
+            <ul aria-label="Topics" className="flex flex-wrap gap-1.5">
+              {[...new Set(run.profile.topics)].map((topic) => (
+                <li
+                  key={topic}
+                  className="rounded-md bg-secondary px-2 py-1 text-xs text-secondary-foreground wrap-anywhere"
+                >
+                  {topic}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <RelationshipPanel
         meetingId={meeting.id}
         meetingsPath={meetingsPath}

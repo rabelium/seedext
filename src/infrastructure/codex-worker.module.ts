@@ -5,6 +5,7 @@ import {
   CodexExtractorService,
   ExtractionWorkerService,
   RelationshipDetectionService,
+  RetrievalService,
   TranscriptExtractor,
 } from './extraction';
 import { PersistenceModule } from './persistence';
@@ -15,6 +16,7 @@ import { PersistenceModule } from './persistence';
   providers: [
     ExtractionWorkerService,
     RelationshipDetectionService,
+    RetrievalService,
     { provide: TranscriptExtractor, useClass: CodexExtractorService },
   ],
 })

@@ -4,6 +4,7 @@ import { WorkspaceHelper } from '@/helpers';
 import type { Destination } from './destination.type';
 import type { Relationship } from './relationship.type';
 import { RelationshipContext } from './relationship-context';
+import { RelatedMeetings } from './related-meetings';
 import { RelationshipList } from './relationship-list';
 
 export function RelationshipPanel({
@@ -73,6 +74,7 @@ export function RelationshipPanel({
           status.
         </p>
       )}
+      <RelatedMeetings />
       {actions && <RelationshipList />}
       {children}
     </RelationshipContext.Provider>

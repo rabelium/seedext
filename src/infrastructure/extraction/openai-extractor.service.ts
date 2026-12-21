@@ -15,7 +15,7 @@ export class OpenAiExtractorService extends StructuredExtractorService {
   }
 
   get version(): string {
-    return 'openai-v1:' + this.config.model;
+    return 'openai-v2:' + this.config.model;
   }
 
   get enabled(): boolean {

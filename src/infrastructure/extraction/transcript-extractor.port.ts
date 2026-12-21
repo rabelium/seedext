@@ -1,7 +1,7 @@
 import type {
   RelationshipBatch,
   ExtractionInput,
-  ExtractionResult,
+  ExtractionDraft,
   ExtractionUsage,
 } from './types';
 
@@ -17,5 +17,6 @@ export abstract class TranscriptExtractor {
     input: ExtractionInput,
     signal: AbortSignal,
     recordUsage: (usage: ExtractionUsage) => Promise<void>,
-  ): Promise<ExtractionResult['items']>;
+    beforeNextBatch?: () => Promise<void>,
+  ): Promise<ExtractionDraft>;
 }

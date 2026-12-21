@@ -224,3 +224,23 @@ it('drops excess history including its metadata without losing current evidence'
   expect(prepared.items.length).toBe(payload.history.length + 1);
   expect(payload.turns[0][0]).toBe(4);
 });
+
+it('keeps reference ranges disjoint across the combined item and history tables', () => {
+  const current = { ...prepared, items: prepared.items.slice(0, 2) };
+  const history = prepared.items.slice(2);
+  expect(
+    RelationshipHelper.resolve(
+      current,
+      { links: [{ ...link, source: 101 }] },
+      history,
+    ),
+  ).toMatchObject([{ sourceId: 'c', targetId: 'a' }]);
+  for (const source of [3, 100, 103])
+    expect(() =>
+      RelationshipHelper.resolve(
+        current,
+        { links: [{ ...link, source }] },
+        history,
+      ),
+    ).toThrow('No valid relationship');
+});

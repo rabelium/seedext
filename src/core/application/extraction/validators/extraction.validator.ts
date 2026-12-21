@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { meetingProfileValidator } from './meeting-profile.validator';
 import { itemMapper } from '../../items';
 
 const status = z.enum([
@@ -11,5 +12,6 @@ const status = z.enum([
 export const extractionValidator = z.object({
   status,
   relationshipStatus: status.nullable(),
+  profile: meetingProfileValidator.optional(),
   items: z.array(itemMapper),
 });

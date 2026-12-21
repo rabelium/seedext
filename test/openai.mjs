@@ -26,7 +26,16 @@ createServer(async (req, res) => {
     const positions = new Set(turns.map(([n]) => n));
     const links = [];
     const items = [];
-    if (detection) {
+    const combined =
+      !detection && Object.hasOwn(body.text.format.schema.properties, 'links');
+    if (!detection) {
+      assert(input.history.length <= 20);
+      if (['m-005', 'm-006', 'm-010', 'm-011'].includes(id))
+        assert.equal(input.history.length, 0);
+      if (id === 'm-004' && turns[0][0] > 1)
+        assert.equal(input.profile.overview, 'Weekly review');
+    }
+    if (detection || combined) {
       assert(!body.input.includes('org-'));
       assert(!body.input.includes('u-10'));
       const byTime = new Map(
@@ -36,14 +45,24 @@ createServer(async (req, res) => {
         ]),
       );
       const history = new Map(
-        input.history.map((h) => [byTime.get(h.startedAt), h.items]),
+        detection
+          ? input.history.map((h) => [byTime.get(h.startedAt), h.items])
+          : [...Map.groupBy(input.history, (row) => byTime.get(row[5]))],
       );
       if (id === 'm-005') assert.equal(history.size, 0);
       if (id === 'm-003')
-        assert.deepEqual([...history.keys()], ['m-002', 'm-004', 'm-001']);
+        assert.deepEqual(
+          [...history.keys()].sort((a, b) => a.localeCompare(b)),
+          ['m-001', 'm-002', 'm-004'],
+        );
       if (id === 'm-008') assert.deepEqual([...history.keys()], ['m-007']);
       // Respond using the same request-local references as a real model.
-      const priorRef = (key, index) => history.get(key)[index - 1][0];
+      const priorRef = (key, index) =>
+        history
+          .get(key)
+          .find(
+            (row) => row[2] === references[key].items[index - 1].summary,
+          )[0];
       const emit = (kind, source, target, evidence, extra = {}) => {
         assert(evidence.every((n) => positions.has(n)));
         links.push({
@@ -83,6 +102,10 @@ createServer(async (req, res) => {
         emit('RESULTS_FROM', 11, 10, [488, 489, 490, 491], {
           reason: 'Verify this commitment.',
         });
+      // A syntactically valid reference to an absent historical item must
+      // fall back to standalone linking without losing the meeting's items.
+      if (combined && id === 'm-005')
+        emit('UPDATES', null, 101, [1], { observation: 'Missing target.' });
       // A later decision has its own open work at the end of the lineage.
       if (id === 'm-006') emit('RESULTS_FROM', 3, 2, [8, 9, 10, 11]);
       if (id === 'm-008') {
@@ -104,7 +127,8 @@ createServer(async (req, res) => {
         emit('BLOCKS', 3, 2, [15, 16, 18], {
           reason: 'Check the unidentified sender.',
         });
-    } else {
+    }
+    if (!detection) {
       for (const entry of reference.items) {
         if (!entry.evidence.some((n) => positions.has(n))) continue;
         const previous = prior.find(
@@ -137,7 +161,18 @@ createServer(async (req, res) => {
               {
                 type: 'output_text',
                 text: JSON.stringify(
-                  detection ? { links } : { items, withdrawn: [] },
+                  detection
+                    ? { links }
+                    : {
+                        items,
+                        withdrawn: [],
+                        ...(combined ? { links } : {}),
+                        profile: {
+                          overview: 'Weekly review',
+                          topics: ['Planning'],
+                          entities: [],
+                        },
+                      },
                 ),
               },
             ],

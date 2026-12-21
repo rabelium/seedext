@@ -19,11 +19,12 @@ import { DeadlineHelper } from '../persistence/helpers';
 import type {
   ExtractionInput,
   ExtractionJob,
-  ExtractionResult,
+  PendingExtraction,
   ExtractionUsage,
 } from './types';
 import { ExtractionHelper } from './helpers';
 import { RelationshipDetectionService } from './relationship-detection.service';
+import { RetrievalService } from './retrieval.service';
 import { TranscriptExtractor } from './transcript-extractor.port';
 
 @Injectable()
@@ -38,6 +39,7 @@ export class ExtractionWorkerService
     @InjectDataSource() private readonly source: DataSource,
     private readonly extractor: TranscriptExtractor,
     private readonly relationships: RelationshipDetectionService,
+    private readonly retrieval: RetrievalService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -95,12 +97,19 @@ export class ExtractionWorkerService
     const [job] = await this.source.query<ExtractionJob[]>(
       `
       WITH next AS (
-        SELECT r.meeting_id FROM extraction_runs r
+        SELECT r.meeting_id FROM extraction_runs r JOIN meetings m ON m.id=r.meeting_id
         LEFT JOIN extraction_attempts a ON a.meeting_id=r.meeting_id
           AND a.stage='items' AND a.attempt=r.attempt AND a.outcome IS NULL
-        WHERE r.status = 'queued'
-           OR (r.status = 'processing' AND coalesce(a.updated_at,r.started_at) < now() - interval '90 seconds')
-        ORDER BY r.meeting_id
+        WHERE (r.status = 'queued'
+           OR (r.status = 'processing' AND coalesce(a.updated_at,r.started_at) < now() - interval '90 seconds'))
+        AND NOT EXISTS (
+          SELECT 1 FROM meetings prior
+          JOIN meeting_readers reader ON reader.meeting_id=prior.id AND reader.user_id=m.owner_id
+          JOIN extraction_runs earlier ON earlier.meeting_id=prior.id
+          WHERE prior.organization_id=m.organization_id AND prior.started_at<m.started_at
+            AND earlier.status IN ('queued','processing')
+        )
+        ORDER BY m.started_at,r.meeting_id
         FOR UPDATE OF r SKIP LOCKED LIMIT 1
       ), claimed AS (
         UPDATE extraction_runs r SET status = 'processing',
@@ -121,7 +130,10 @@ export class ExtractionWorkerService
     return job;
   }
 
-  private async loadInput(meetingId: string): Promise<ExtractionInput> {
+  private async loadInput(
+    meeting: Meeting,
+  ): Promise<Required<ExtractionInput>> {
+    const meetingId = meeting.id;
     const turns = await this.source.getRepository(TranscriptTurn).find({
       where: { meetingId },
       order: { position: 'ASC' },
@@ -132,10 +144,6 @@ export class ExtractionWorkerService
         endMs: true,
         text: true,
       },
-    });
-    const meeting = await this.source.getRepository(Meeting).findOneOrFail({
-      select: { startedAt: true, languages: true, externalParticipants: true },
-      where: { id: meetingId },
     });
     const participants = await this.source
       .createQueryBuilder(User, 'person')
@@ -149,6 +157,13 @@ export class ExtractionWorkerService
       .orderBy('person.name')
       .getRawMany<Pick<User, 'name'>>();
     return {
+      title: meeting.title,
+      history: await this.retrieval.retrieve(
+        this.source.manager,
+        meeting,
+        turns,
+        'items',
+      ),
       language: meeting.languages[0] ?? 'fr',
       participants: [...participants, ...meeting.externalParticipants].map(
         (person) => person.name,
@@ -177,16 +192,17 @@ export class ExtractionWorkerService
 
   private async extract(
     job: ExtractionJob,
-    input: ExtractionInput,
+    meeting: Meeting,
+    input: Required<ExtractionInput>,
     shutdown: AbortSignal,
-  ): Promise<ExtractionResult> {
+  ): Promise<PendingExtraction> {
     const totals: ExtractionUsage = {
       inputTokens: 0,
       outputTokens: 0,
       cachedTokens: 0,
       reasoningTokens: 0,
     };
-    const items = await this.extractor.extract(
+    const { items, profile, relationships } = await this.extractor.extract(
       input,
       shutdown,
       async (usage) => {
@@ -196,10 +212,18 @@ export class ExtractionWorkerService
         totals.reasoningTokens += usage.reasoningTokens;
         await this.checkpoint(job, 'items', totals);
       },
+      () =>
+        this.retrieval.verify(
+          this.source.manager,
+          meeting,
+          input.history,
+          'items',
+        ),
     );
     shutdown.throwIfAborted();
     const validated = ExtractionHelper.validate(input, {
       items,
+      profile,
       inputTokens: totals.inputTokens,
       outputTokens: totals.outputTokens,
     });
@@ -213,7 +237,7 @@ export class ExtractionWorkerService
     if (deadlines.some((deadline) => !resolved.has(deadline))) {
       throw new Error('Invalid local deadline');
     }
-    return validated;
+    return { meeting, input, result: validated, relationships };
   }
 
   private async process(
@@ -222,11 +246,14 @@ export class ExtractionWorkerService
   ): Promise<void> {
     const criteria = { ...job, status: 'processing' as const };
     let fingerprint: string | null = null;
-    let result: ExtractionResult | undefined;
+    let pending: PendingExtraction | undefined;
     try {
-      const input = await this.loadInput(job.meetingId);
+      const meeting = await this.source
+        .getRepository(Meeting)
+        .findOneByOrFail({ id: job.meetingId });
+      const input = await this.loadInput(meeting);
       fingerprint = ExtractionHelper.fingerprint(input.turns);
-      result = await this.extract(job, input, shutdown);
+      pending = await this.extract(job, meeting, input, shutdown);
     } catch {
       // Never log provider errors, which can include private transcript text.
       if (!shutdown.aborted)
@@ -235,6 +262,20 @@ export class ExtractionWorkerService
         );
     }
     await this.source.transaction(async (db) => {
+      let result = pending?.result;
+      if (pending) {
+        try {
+          await this.retrieval.verify(
+            db,
+            pending.meeting,
+            pending.input.history,
+            'items',
+          );
+        } catch {
+          this.logger.warn('Extraction context changed for ' + job.meetingId);
+          result = undefined;
+        }
+      }
       const interrupted = shutdown.aborted && !result;
       const outcome = result
         ? 'completed'
@@ -253,15 +294,33 @@ export class ExtractionWorkerService
               result: result ?? null,
             },
       );
-      if (updated.affected === 1)
-        await db.update(
-          ExtractionAttempt,
-          { ...job, stage: 'items' },
-          {
-            outcome,
-            updatedAt: () => 'now()',
-          },
-        );
+      if (!updated.affected) return;
+      if (result && pending?.relationships) {
+        // Use a savepoint so a bad link cannot roll back valid outcomes.
+        const { meeting, input, relationships } = pending;
+        try {
+          await db.transaction((manager) =>
+            this.relationships.publishCombined(
+              manager,
+              meeting,
+              input,
+              relationships,
+            ),
+          );
+        } catch {
+          this.logger.warn(
+            'Deferring relationship analysis for ' + job.meetingId,
+          );
+        }
+      }
+      await db.update(
+        ExtractionAttempt,
+        { ...job, stage: 'items' },
+        {
+          outcome,
+          updatedAt: () => 'now()',
+        },
+      );
     });
   }
 }

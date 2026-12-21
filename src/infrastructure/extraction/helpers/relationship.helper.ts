@@ -1,3 +1,4 @@
+import { RetrievalHelper } from './retrieval.helper';
 import type { ItemRelation } from '../../persistence/entities';
 import type {
   RelationshipBatch,
@@ -6,6 +7,18 @@ import type {
 } from '../types';
 
 export class RelationshipHelper {
+  // Standalone requests use one consecutive table. Combined requests keep
+  // earlier references above 100 because the current item count is unknown.
+  private static lookup(
+    ref: number,
+    items: RelationshipInput['items'],
+    history?: RelationshipInput['items'],
+  ): RelationshipInput['items'][number] | undefined {
+    if (history && ref > RetrievalHelper.historyOffset)
+      return history[ref - RetrievalHelper.historyOffset - 1];
+    return items[ref - 1];
+  }
+
   private static validEndpoints(
     link: RelationshipBatch['links'][number],
     from: RelationshipInput['items'][number] | null,
@@ -43,15 +56,16 @@ export class RelationshipHelper {
   }
 
   static resolve(
-    { meeting, items, positions }: RelationshipContext,
+    { meeting, items, positions }: Omit<RelationshipContext, 'payload'>,
     batch: RelationshipBatch,
+    history?: RelationshipInput['items'],
   ): Omit<ItemRelation, 'id'>[] {
     const links = new Map<string, Omit<ItemRelation, 'id'>>();
     const conflicts = new Set<string>();
     for (const link of batch.links) {
       const { kind, source, target, observation, proposal } = link;
-      const from = source === null ? null : items[source - 1];
-      const to = items[target - 1];
+      const from = source === null ? null : this.lookup(source, items, history);
+      const to = this.lookup(target, items, history);
       if (
         !to ||
         from === undefined ||

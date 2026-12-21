@@ -65,7 +65,7 @@ it('passes untrusted speech only through stdin, uses the schema, and accounts fo
     assert.equal(schema.additionalProperties,false);
     console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:JSON.stringify({
       items:[{type:'action',replaces:null,summary:'Draft report',deadline:'2026-10-21',evidence:[1],reviewReason:null,assignees:['Alex Doe']}],
-      withdrawn:[],
+      withdrawn:[],profile:{overview:"Report",topics:[],entities:[]},
     })}}));
     console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:100,output_tokens:22,cached_input_tokens:20,reasoning_output_tokens:3}}));
   `,
@@ -75,7 +75,9 @@ it('passes untrusted speech only through stdin, uses the schema, and accounts fo
   const record = vi.fn();
   expect(
     await service.extract(input, new AbortController().signal, record),
-  ).toMatchObject([{ summary: 'Draft report', deadline: '2026-10-21T23:59' }]);
+  ).toMatchObject({
+    items: [{ summary: 'Draft report', deadline: '2026-10-21T23:59' }],
+  });
   expect(record).toHaveBeenCalledWith({
     inputTokens: 100,
     outputTokens: 22,
