@@ -9,3 +9,5 @@ export type {
   MeetingsResponse,
   TranscriptResponse,
 } from './meetings';
+export type { ExtractionHandler, ExtractionResponse } from './extraction';
+export type { ItemsHandler, ItemResponse, ItemChangeResponse } from './items';

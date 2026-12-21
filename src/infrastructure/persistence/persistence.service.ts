@@ -4,6 +4,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import { persistenceConfig } from '../configuration';
 import {
+  ExtractionRun,
   Meeting,
   MeetingParticipant,
   MeetingShare,
@@ -75,6 +76,7 @@ export class PersistenceService {
           await db.insert(MeetingParticipant, participants);
         if (shares.length) await db.insert(MeetingShare, shares);
         if (turns.length) await db.insert(TranscriptTurn, turns);
+        await db.insert(ExtractionRun, { meetingId: meeting.id });
         count++;
       }
       return count;

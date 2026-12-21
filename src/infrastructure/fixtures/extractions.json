@@ -1,0 +1,169 @@
+{
+  "m-001": {
+    "fingerprint": "59f7100635145d5f17785510e662060480cc41997be70575a97663c187fd1ff0",
+    "items": [
+      {"type": "decision", "summary": "Livrer le diagnostic en deux lots, entrepôts puis transport.", "assignees": [], "timing": "Entrepôts le 16 novembre 2026, transport début décembre 2026.", "condition": null, "reviewReason": null, "evidence": [3, 6, 8]},
+      {"type": "action", "summary": "Confirmer au client les deux lots et leur calendrier, entrepôts le 16 novembre et transport début décembre.", "assignees": ["Hugo Lemaire"], "timing": null, "condition": null, "reviewReason": null, "evidence": [6, 8]},
+      {"type": "decision", "summary": "Limiter les visites à Rouen, au Mans et à Tours. Traiter les trois autres entrepôts par questionnaire.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [9, 11]},
+      {"type": "action", "summary": "Envoyer le questionnaire de quatre pages aux six responsables, y compris ceux des sites visités. Relecture possible avec Hugo.", "assignees": ["Inès Benali"], "timing": "Envoi au plus tard le 8 octobre 2026, relecture facultative le 6.", "condition": null, "reviewReason": null, "evidence": [12, 13, 14, 15]},
+      {"type": "action", "summary": "Envoyer le courriel de présentation à Paul Nguyen avec Léa en copie.", "assignees": ["Hugo Lemaire"], "timing": "Matin du 5 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [16, 17, 18]},
+      {"type": "action", "summary": "Appeler Paul Nguyen pour les exports.", "assignees": ["Léa Fontaine"], "timing": null, "condition": "Dès réception du courriel de présentation de Hugo.", "reviewReason": null, "evidence": [16, 17, 18, 19]},
+      {"type": "action", "summary": "Obtenir pour toute l’année 2025 les mouvements de stock, lignes de commande et réceptions.", "assignees": ["Léa Fontaine"], "timing": "Cible du 7 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [16, 18, 19]},
+      {"type": "action", "summary": "Adapter la grille de coûts aux livraisons sur chantier et la présenter au point hebdomadaire.", "assignees": ["Théo Marchand"], "timing": "12 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [20, 21, 22]},
+      {"type": "action", "summary": "Appeler Bernard Collin pour fixer la salle et l’heure de l’atelier du jeudi.", "assignees": ["Hugo Lemaire"], "timing": "Appel le 6 octobre 2026 au matin, atelier de deux heures le 8.", "condition": null, "reviewReason": null, "evidence": [24]},
+      {"type": "decision", "summary": "Enregistrer les deux heures de l’atelier client sous réserve de son accord.", "assignees": [], "timing": "8 octobre 2026, deux heures.", "condition": "Avec l’accord du client.", "reviewReason": null, "evidence": [24, 28, 29]}
+    ]
+  },
+  "m-002": {
+    "fingerprint": "0adf8742f8446eec0686b01606ce582fed415dfc7e266ca31c2cc89dcdf1f023",
+    "items": [
+      {"type": "action", "summary": "Relancer par téléphone les responsables de Tours et d’Orléans pour obtenir leurs réponses.", "assignees": ["Inès Benali"], "timing": "13 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [1, 2, 3, 4]},
+      {"type": "action", "summary": "Rappeler Paul Nguyen à son retour pour obtenir les fichiers ERP.", "assignees": ["Léa Fontaine"], "timing": "Appel le 13 octobre 2026 au matin, fichiers au plus tard le 14.", "condition": "Dès le retour de Paul.", "reviewReason": null, "evidence": [5, 6, 9, 10]},
+      {"type": "action", "summary": "Signaler le retard des exports à Bernard Collin.", "assignees": ["Hugo Lemaire"], "timing": "Le 14 octobre 2026 au soir.", "condition": "Si les fichiers ne sont toujours pas arrivés.", "reviewReason": null, "evidence": [5, 6, 9, 10]},
+      {"type": "decision", "summary": "Valider sans nouvelle modification la grille à trois blocs, coût au kilomètre, coût à la palette et livraison sur chantier avec temps d’attente.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [11, 14]},
+      {"type": "action", "summary": "Intégrer à la grille les tarifs 2026 des transporteurs.", "assignees": ["Théo Marchand"], "timing": "D’ici au 16 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [11, 15]},
+      {"type": "action", "summary": "Fixer avec le responsable de l’entrepôt la visite de Rouen pour Hugo et Théo.", "assignees": ["Hugo Lemaire"], "timing": "Semaine du 19 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [19, 20, 21]},
+      {"type": "action", "summary": "Chercher les dates possibles pour la visite du Mans.", "assignees": ["Inès Benali"], "timing": null, "condition": "Une fois la date de Rouen fixée.", "reviewReason": null, "evidence": [19, 21, 22]}
+    ]
+  },
+  "m-003": {
+    "fingerprint": "1e0dad138fc326dc2939c3a919a9e0368214141d8e7f2f0515ef284ce065b51f",
+    "items": [
+      {"type": "decision", "summary": "Remettre un rapport unique couvrant les entrepôts et le transport pour le comité du 3 décembre.", "assignees": [], "timing": "Livraison le 30 novembre 2026.", "condition": null, "reviewReason": null, "evidence": [1, 2, 3, 4]},
+      {"type": "action", "summary": "Envoyer le calendrier révisé pour le lot unique.", "assignees": ["Théo Marchand"], "timing": "21 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [3, 7, 8]},
+      {"type": "action", "summary": "Prévenir Camille du décalage de la facturation de novembre.", "assignees": ["Hugo Lemaire"], "timing": "19 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [9]},
+      {"type": "action", "summary": "Nettoyer et consolider les trois fichiers en tenant compte des changements de codes articles.", "assignees": ["Léa Fontaine"], "timing": "Pour le 23 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [10, 11, 12, 13]},
+      {"type": "decision", "summary": "Reporter la visite de Tours à la première partie de novembre.", "assignees": [], "timing": "En novembre 2026, avant le 15.", "condition": null, "reviewReason": null, "evidence": [19, 20, 21]},
+      {"type": "action", "summary": "Trouver une date pour la visite de Tours.", "assignees": ["Hugo Lemaire"], "timing": "Visite en novembre 2026 avant le 15.", "condition": null, "reviewReason": null, "evidence": [19, 20, 21]}
+    ]
+  },
+  "m-004": {
+    "fingerprint": "9bc17c450fdea5c8497f2aabf87e34f76e51166ca0cdc780caea9c8c12601a6e",
+    "items": [
+      {"type": "decision", "summary": "Supprimer la fiche papier du contrôle à réception et saisir sur terminal, en commençant par Rouen.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [38, 63, 64]},
+      {"type": "action", "summary": "Chiffrer le développement de l’écran de contrôle sur terminal.", "assignees": ["Claire Besnard"], "timing": "Pour fin octobre 2026.", "condition": null, "reviewReason": null, "evidence": [63, 65, 66]},
+      {"type": "action", "summary": "Envoyer les taux d’erreur de préparation par entrepôt pour 2025.", "assignees": ["Sylvie Mercier"], "timing": "16 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [148, 149]},
+      {"type": "decision", "summary": "Supprimer le second filmage au quai, sauf pour les produits fragiles.", "assignees": [], "timing": null, "condition": "Conserver le second filmage des produits fragiles.", "reviewReason": null, "evidence": [176, 177]},
+      {"type": "decision", "summary": "Faire de l’interface automatique entre l’ERP et le portail du messager la première priorité informatique.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [224, 231, 232]},
+      {"type": "action", "summary": "Transmettre les contrats des six transporteurs pour la grille de coûts de Théo.", "assignees": ["Bernard Collin"], "timing": "12 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [260, 261, 1135, 1136]},
+      {"type": "action", "summary": "Envoyer à la place de Sylvie le nombre de retours par motif sur les douze derniers mois, extrait de l’ERP.", "assignees": ["Claire Besnard"], "timing": "21 octobre 2026, période des douze derniers mois.", "condition": null, "reviewReason": null, "evidence": [318, 319, 857, 858, 859, 1135, 1138]},
+      {"type": "decision", "summary": "Cibler les produits à forte rotation pour l’inventaire tournant.", "assignees": [], "timing": "Dès novembre 2026.", "condition": null, "reviewReason": null, "evidence": [373, 374]},
+      {"type": "action", "summary": "Dresser l’état du parc de palettes chez les dix plus gros clients.", "assignees": ["Bernard Collin"], "timing": "Fin novembre 2026.", "condition": null, "reviewReason": null, "evidence": [405, 432, 433]},
+      {"type": "decision", "summary": "Retenir le principe d’un outil de rendez-vous en ligne aux quais, à cadrer dans le diagnostic.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [463, 481, 488, 489]},
+      {"type": "action", "summary": "Proposer au client le cahier des charges de l’outil de rendez-vous avec le premier lot.", "assignees": [], "timing": "Mi-novembre 2026, avec le premier lot.", "condition": null, "reviewReason": "Hugo engage son équipe sans nommer le responsable individuel.", "evidence": [488, 490, 491]},
+      {"type": "action", "summary": "Vérifier la validité des habilitations des caristes à Tours.", "assignees": ["Sylvie Mercier"], "timing": "Avant la visite de Tours.", "condition": null, "reviewReason": null, "evidence": [520, 532, 547, 548]},
+      {"type": "decision", "summary": "Remettre en stock les chutes de plus d’un mètre avec un code article dédié.", "assignees": [], "timing": "Pas avant la montée de version prévue en février.", "condition": "La mise en œuvre nécessite la montée de version.", "reviewReason": null, "evidence": [595, 597, 602, 603]},
+      {"type": "action", "summary": "Analyser la rentabilité des kits chantier à partir des exports du client.", "assignees": ["Inès Benali"], "timing": "Pour mi-novembre 2026.", "condition": null, "reviewReason": null, "evidence": [604, 631, 632]},
+      {"type": "action", "summary": "Défendre un budget pour les transferts entre agences.", "assignees": ["Bernard Collin"], "timing": "Budget 2027.", "condition": "Si le rapport le justifie.", "reviewReason": null, "evidence": [661, 677, 678]},
+      {"type": "action", "summary": "Envoyer la note de 2019 sur les règles de transfert entre agences.", "assignees": ["Bernard Collin"], "timing": "12 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [661, 688, 689]},
+      {"type": "action", "summary": "Défendre un budget pour la gestion des reliquats de commande.", "assignees": ["Bernard Collin"], "timing": "Budget 2027.", "condition": "Si le rapport le justifie.", "reviewReason": null, "evidence": [691, 712, 713]},
+      {"type": "decision", "summary": "Annuler les reliquats de plus de trente jours après un message au client.", "assignees": [], "timing": "Au-delà de trente jours.", "condition": "Après envoi d’un message au client.", "reviewReason": null, "evidence": [709, 716, 717]},
+      {"type": "action", "summary": "Rapprocher 200 factures des lettres de voiture pour vérifier les kilomètres facturés.", "assignees": ["Théo Marchand"], "timing": "D’ici fin octobre 2026.", "condition": null, "reviewReason": null, "evidence": [758, 773, 774]},
+      {"type": "decision", "summary": "Suivre pour chaque transporteur la ponctualité, la casse et les litiges.", "assignees": [], "timing": "Tous les mois.", "condition": null, "reviewReason": null, "evidence": [800, 801]},
+      {"type": "decision", "summary": "Exclure du diagnostic les habilitations des caristes, qui relèvent des ressources humaines.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [832, 855, 856]},
+      {"type": "decision", "summary": "Exclure du diagnostic la maintenance des chariots.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [884, 885]},
+      {"type": "decision", "summary": "Exclure le recours à l’intérim, car le contrat-cadre vient d’être renégocié.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [909, 910]},
+      {"type": "action", "summary": "Envoyer les plannings de septembre des trois sites à visiter.", "assignees": ["Sylvie Mercier"], "timing": "9 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [938, 939, 1135, 1137]},
+      {"type": "decision", "summary": "Bloquer la préparation si le lot scanné ne correspond pas à la commande.", "assignees": [], "timing": null, "condition": "Si le lot scanné diffère du lot commandé.", "reviewReason": null, "evidence": [959, 966, 967]},
+      {"type": "decision", "summary": "Exclure les opérations promotionnelles du diagnostic.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [992, 993]},
+      {"type": "action", "summary": "Extraire les commandes spéciales de 2025 avec leur délai réel.", "assignees": ["Claire Besnard"], "timing": "14 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [1022, 1023]},
+      {"type": "action", "summary": "Montrer les écrans utilisés par les opérateurs sur place à Rouen.", "assignees": ["Claire Besnard"], "timing": "Lors de la visite de Rouen.", "condition": null, "reviewReason": null, "evidence": [1040, 1041]},
+      {"type": "decision", "summary": "Viser le raccordement des quinze fournisseurs suivants aux échanges informatisés.", "assignees": [], "timing": "En 2027.", "condition": null, "reviewReason": null, "evidence": [1024, 1042, 1049, 1050]},
+      {"type": "action", "summary": "Organiser un échange avec deux clients chantier sur leurs attentes.", "assignees": ["Bernard Collin"], "timing": "Novembre 2026.", "condition": null, "reviewReason": null, "evidence": [1070, 1079, 1080]},
+      {"type": "decision", "summary": "Laisser la gestion des déchets hors du diagnostic.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [1132, 1133]},
+      {"type": "action", "summary": "Rédiger et remettre le compte rendu de l’atelier à partir de l’enregistrement.", "assignees": ["Inès Benali"], "timing": "Sous dix jours à compter du 8 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [1139]},
+      {"type": "action", "summary": "Confirmer par courriel les dates des visites de Rouen, du Mans et de Tours.", "assignees": ["Hugo Lemaire"], "timing": null, "condition": null, "reviewReason": null, "evidence": [1141]}
+    ]
+  },
+  "m-005": {
+    "fingerprint": "feb10d38e2f64ad76598147a9564e4844805d34390535dd06c6cd5e20281a98b",
+    "items": [
+      {"type": "decision", "summary": "Préserver la confidentialité de la situation médicale. Théo décide à qui en parler et quand. Ne rien communiquer au comité. La médecine du travail doit être informée.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [8, 9, 25, 26]},
+      {"type": "action", "summary": "Transmettre le certificat directement au médecin du travail sans le remettre à Sophie.", "assignees": ["Théo Marchand"], "timing": null, "condition": null, "reviewReason": null, "evidence": [10, 11]},
+      {"type": "decision", "summary": "Accorder trois jours de télétravail par semaine et limiter les trajets en voiture jusqu’à l’opération.", "assignees": [], "timing": "Du lundi 19 octobre 2026 à l’opération prévue le 12 janvier suivant.", "condition": null, "reviewReason": null, "evidence": [4, 12, 13, 14]},
+      {"type": "action", "summary": "Formaliser par écrit les trois jours de télétravail hebdomadaires et la limitation des déplacements en voiture sans préciser le motif.", "assignees": ["Sophie Garnier"], "timing": "Mesures applicables dès le 19 octobre et jusqu’à l’opération.", "condition": null, "reviewReason": null, "evidence": [12, 13, 14]},
+      {"type": "decision", "summary": "Accepter du côté employeur un mi-temps thérapeutique si les autorités compétentes le décident.", "assignees": [], "timing": null, "condition": "Sous réserve de la décision du médecin et de la sécurité sociale.", "reviewReason": null, "evidence": [15, 16]},
+      {"type": "action", "summary": "Organiser une visite de pré-reprise avec le médecin du travail.", "assignees": ["Sophie Garnier"], "timing": "En février suivant l’opération.", "condition": null, "reviewReason": null, "evidence": [16]},
+      {"type": "action", "summary": "Transmettre à Camille la demande de 58 000 € et la proposition de 54 500 € plus une prime de 2 000 € à la livraison d’Albane et un réexamen du passage senior en juin.", "assignees": ["Sophie Garnier"], "timing": "Avant le comité du 20 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [19, 22, 23, 24]}
+    ]
+  },
+  "m-006": {
+    "fingerprint": "1ca299ef3073620fd1d681c17eb396f94653672b4f9bc1d342aa6315e9d5e464",
+    "items": [
+      {"type": "action", "summary": "Envoyer à Sarah la partie du projet d’offre commune préparée par le cabinet.", "assignees": ["Karim Haddad"], "timing": "Pour le 23 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [2, 4, 5]},
+      {"type": "decision", "summary": "Linden Advisory pilote l’offre avec 60 % des honoraires et le Cabinet Tilleul reçoit 40 %.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [6, 7, 8, 9]},
+      {"type": "action", "summary": "Confirmer à Sarah par courriel le pilotage par Linden Advisory et le partage des honoraires à 60 % pour Linden et 40 % pour Tilleul.", "assignees": ["Antoine Perrin"], "timing": "20 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [6, 8, 9, 10, 11]},
+      {"type": "action", "summary": "Communiquer les trois références portuaires britanniques de Linden Advisory.", "assignees": ["Sarah Whitfield"], "timing": "D’ici fin octobre 2026.", "condition": null, "reviewReason": null, "evidence": [12]},
+      {"type": "action", "summary": "Ajouter au projet deux références de missions de l’an dernier en excluant Albane.", "assignees": ["Karim Haddad"], "timing": "Avec le projet du 23 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [4, 5, 12, 13]},
+      {"type": "decision", "summary": "Ouvrir un seul poste de consultant senior, même sans remporter Harwich.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [15, 16, 18]},
+      {"type": "action", "summary": "Piloter le recrutement du consultant senior et publier l’annonce.", "assignees": ["Antoine Perrin"], "timing": "Publication avant le 30 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [18, 19]},
+      {"type": "decision", "summary": "Valider pour Théo Marchand 54 500 € bruts annuels, une prime de 2 000 € à la livraison d’Albane et un réexamen du passage senior en juin.", "assignees": [], "timing": "Prime à la livraison et réexamen en juin.", "condition": "La livraison d’Albane déclenche la prime.", "reviewReason": null, "evidence": [21, 23, 24]},
+      {"type": "action", "summary": "Annoncer à Théo Marchand le choix du comité concernant sa rémunération, sa prime et le réexamen du passage senior.", "assignees": ["Sophie Garnier"], "timing": "Semaine du 19 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [21, 23, 25]}
+    ]
+  },
+  "m-007": {
+    "fingerprint": "3dd893de36f28f2c49884df48f23e02ffd095a86d35a0dd4d2122775d904a85b",
+    "items": [
+      {"type": "decision", "summary": "Décaler la mise en production avec un périmètre réduit.", "assignees": [], "timing": "7 décembre 2026.", "condition": null, "reviewReason": null, "evidence": [7, 8, 11]},
+      {"type": "action", "summary": "Actualiser et diffuser le planning de la mise en production du 7 décembre.", "assignees": ["Julien Petit"], "timing": "9 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [11, 12, 13]},
+      {"type": "decision", "summary": "Retirer la signature électronique de la V1 et la reporter en V2.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [14, 15, 16]},
+      {"type": "action", "summary": "Réserver deux ateliers avec les métiers pour prioriser le reste du backlog.", "assignees": ["Amandine Royer"], "timing": null, "condition": null, "reviewReason": null, "evidence": [17]},
+      {"type": "action", "summary": "Remettre une version priorisée du backlog V1.", "assignees": ["Amandine Royer"], "timing": "13 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [17]},
+      {"type": "action", "summary": "Commander le test d’intrusion au prestataire de l’an dernier pour un démarrage avant le 30 octobre.", "assignees": ["Pierre Aubert"], "timing": "Commande dans la semaine du 5 octobre 2026, début du test strictement avant le 30 octobre.", "condition": null, "reviewReason": null, "evidence": [22, 23, 24]},
+      {"type": "action", "summary": "Demander un report de la mise en production si le rapport du test révèle une faille critique.", "assignees": ["Pierre Aubert"], "timing": null, "condition": "Si le rapport du test d’intrusion signale une faille critique.", "reviewReason": null, "evidence": [22, 24, 25]},
+      {"type": "action", "summary": "Chiffrer le surcoût des trois semaines supplémentaires de mobilisation de l’équipe pour le prochain comité.", "assignees": ["Olivier Besson"], "timing": "D’ici au 3 novembre 2026.", "condition": null, "reviewReason": null, "evidence": [28, 29, 30]}
+    ]
+  },
+  "m-008": {
+    "fingerprint": "accd68d0b4f76b7ded42fa73d14ec20f80f5c241909548f277ca545c49e215d5",
+    "items": []
+  },
+  "m-009": {
+    "fingerprint": "b17157a99432d69e6182ea6d2a1a247776da34a7acfaa8c665639d9a03cc0b09",
+    "items": [
+      {"type": "action", "summary": "Vérifier le calcul des pénalités de disponibilité selon la formule de l’annexe 4.", "assignees": [], "timing": null, "condition": null, "reviewReason": "La formule est à vérifier, mais personne ne prend en charge le calcul.", "evidence": [6, 7, 8, 9]},
+      {"type": "action", "summary": "Vérifier où en est le rapport définitif sur l’incident du 14 septembre.", "assignees": ["Stéphane Roche"], "timing": null, "condition": null, "reviewReason": null, "evidence": [4, 10, 11, 12, 13]},
+      {"type": "action", "summary": "Communiquer à Stéphane le niveau de service attendu pour l’environnement de recette.", "assignees": [], "timing": null, "condition": null, "reviewReason": "Marc parle au nom du groupe sans désigner de responsable.", "evidence": [17, 18, 19, 20]},
+      {"type": "action", "summary": "Stéphane Roche propose de chiffrer une couverture de l’environnement de recette par le SLA.", "assignees": [], "timing": null, "condition": "Après communication du niveau de service attendu.", "reviewReason": "Offre conditionnelle sans engagement ferme à fournir un devis.", "evidence": [17, 18, 19, 20]},
+      {"type": "action", "summary": "Examiner avec le service juridique la récupération des données du contrat Sinistra.", "assignees": [], "timing": null, "condition": null, "reviewReason": "Aucun responsable ni engagement ferme pour cet examen.", "evidence": [28, 29, 30]},
+      {"type": "action", "summary": "Examiner la possibilité de dissocier le prix du module de signature électronique du prix de renouvellement.", "assignees": ["Stéphane Roche"], "timing": null, "condition": null, "reviewReason": null, "evidence": [25, 26, 31, 32]},
+      {"type": "action", "summary": "Recontacter Stéphane pour convenir de la suite de la revue fournisseur.", "assignees": [], "timing": null, "condition": null, "reviewReason": "Nadia engage le groupe sans préciser qui reprendra contact. Novembre reste une suggestion.", "evidence": [33, 34, 35]}
+    ]
+  },
+  "m-010": {
+    "fingerprint": "3bde8363263745ed78b60dade0261c24964358174316e24d074da1de213d9c46",
+    "items": [
+      {"type": "decision", "summary": "Refuser le plafond de responsabilité à 50 % du montant annuel, demander le maintien à 100 % et une responsabilité sans plafond en cas de violation de données.", "assignees": [], "timing": null, "condition": "Déplafonnement en cas de violation de données.", "reviewReason": null, "evidence": [2, 3, 4]},
+      {"type": "action", "summary": "Faire valider par la direction générale la position sur la responsabilité avant toute communication écrite à Sinistra.", "assignees": ["Bruno Lacroix"], "timing": "Entretien avec Hélène le mercredi 21 octobre 2026, avant le courrier à Sinistra.", "condition": null, "reviewReason": null, "evidence": [4, 5]},
+      {"type": "action", "summary": "Envoyer à Élodie Vasseur la dernière version signée des annexes du contrat Sinistra.", "assignees": ["Nadia Cherif"], "timing": "19 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [6, 7, 8]},
+      {"type": "action", "summary": "Rédiger et envoyer à Sinistra un avenant comprenant la clause de l’article 28, la liste des sous-traitants ultérieurs, la localisation des données et la notification des violations sous 48 heures.", "assignees": ["Élodie Vasseur"], "timing": "Envoi avant le 30 octobre 2026, notification sous 48 heures.", "condition": null, "reviewReason": null, "evidence": [9, 12, 13, 14]},
+      {"type": "action", "summary": "Inscrire Sinistra comme sous-traitant sur la fiche sinistres du registre des traitements.", "assignees": ["Mathilde Renaud"], "timing": "D’ici au 23 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [15]},
+      {"type": "decision", "summary": "Garder le problème de conformité du contrat Sinistra confidentiel jusqu’à la signature de l’avenant.", "assignees": [], "timing": null, "condition": "Tant que l’avenant n’est pas signé.", "reviewReason": null, "evidence": [9, 12, 16]},
+      {"type": "decision", "summary": "Exclure une transaction avant l’expertise contradictoire du dossier Ferrand.", "assignees": [], "timing": "Pas avant l’expertise du 12 novembre 2026.", "condition": null, "reviewReason": null, "evidence": [17, 20]},
+      {"type": "action", "summary": "Adresser à l’avocat de M. Ferrand une réponse d’attente sans aucun chiffre.", "assignees": ["Élodie Vasseur"], "timing": null, "condition": null, "reviewReason": null, "evidence": [17, 20, 21, 22]}
+    ]
+  },
+  "m-011": {
+    "fingerprint": "78890bc9bf31d3d74303f68a39f9f69dbc6d081438e57db82cc68ff4232c99b4",
+    "items": [
+      {"type": "action", "summary": "Revoir avec deux gestionnaires les critères d’acceptation d’au moins six récits sinistres du prochain sprint et les remettre à l’équipe.", "assignees": ["Julien Carpentier"], "timing": "Deux heures lundi 26 octobre 2026. Remise avant la planification du mardi 27.", "condition": null, "reviewReason": null, "evidence": [7, 11, 12, 13]},
+      {"type": "action", "summary": "Automatiser les déploiements en recette.", "assignees": ["Yann Le Goff"], "timing": "Deux jours de travail, fin au plus tard le 6 novembre 2026.", "condition": null, "reviewReason": null, "evidence": [6, 14, 15, 16]},
+      {"type": "decision", "summary": "Accorder à Yann deux jours du sprint pour automatiser les déploiements en recette.", "assignees": [], "timing": "Deux jours dans le sprint.", "condition": null, "reviewReason": null, "evidence": [14, 15]},
+      {"type": "action", "summary": "Préparer une démonstration du parcours complet pour le comité de pilotage.", "assignees": ["Julien Petit"], "timing": "Pour le comité du 3 novembre 2026.", "condition": "Un jeu de données propre est nécessaire.", "reviewReason": null, "evidence": [17, 18, 19]},
+      {"type": "action", "summary": "Fournir à Julien Petit un jeu de données propre pour la démonstration.", "assignees": ["Yann Le Goff"], "timing": "Pour la démonstration du 3 novembre 2026.", "condition": null, "reviewReason": null, "evidence": [17, 19, 20]},
+      {"type": "action", "summary": "Julien doit relancer l’éditeur pour le deuxième environnement de test.", "assignees": [], "timing": null, "condition": null, "reviewReason": "Julien Petit et Julien Carpentier sont présents. Aucun ne confirme cette attribution.", "evidence": [21, 22, 23, 24]},
+      {"type": "decision", "summary": "Limiter à deux le nombre de tickets en cours par personne.", "assignees": [], "timing": null, "condition": null, "reviewReason": null, "evidence": [27, 28, 29, 30]},
+      {"type": "decision", "summary": "Décaler le point quotidien à 9 h 15.", "assignees": [], "timing": "À partir du lundi 26 octobre 2026 à 9 h 15.", "condition": null, "reviewReason": null, "evidence": [31, 32, 33]}
+    ]
+  },
+  "m-012": {
+    "fingerprint": "866202e5b8986e2c910f99efa4dc0086b245f160796405a6f02faf9bfb5de0ff",
+    "items": [
+      {"type": "action", "summary": "Mettre en production le correctif de routage des dossiers de dégât des eaux.", "assignees": ["Stéphane Roche"], "timing": "Au plus tard le lundi 5 octobre 2026.", "condition": null, "reviewReason": null, "evidence": [2, 7, 10, 11, 12, 13]},
+      {"type": "action", "summary": "Réaffecter manuellement la quarantaine de déclarations bloquées à réception de leurs numéros.", "assignees": ["Stéphane Roche"], "timing": "Dès réception, le 2 octobre 2026 au matin si la liste arrive le 1er.", "condition": "Réception de la liste des numéros. Le délai du lendemain matin suppose une réception le jour de l’appel.", "reviewReason": null, "evidence": [2, 5, 14, 15, 18]},
+      {"type": "action", "summary": "Speaker 2 enverra à Stéphane la liste des numéros de déclaration.", "assignees": [], "timing": "Après-midi du 1er octobre 2026.", "condition": null, "reviewReason": "Le nom de famille entendu ne suffit pas à établir l’identité complète de Speaker 2.", "evidence": [1, 15, 16]},
+      {"type": "action", "summary": "Fournir à Speaker 2 l’export du formulaire de déclaration.", "assignees": ["Fatou Diallo"], "timing": "Après l’appel du 1er octobre 2026.", "condition": null, "reviewReason": null, "evidence": [1, 16, 17]},
+      {"type": "action", "summary": "Soulever avec Mme Chérif en revue de contrat la prise en compte de l’interruption dans le calcul du SLA.", "assignees": [], "timing": "Lors de la revue de contrat.", "condition": null, "reviewReason": "Speaker 1 parle pour le groupe sans désigner de personne responsable.", "evidence": [19, 20, 21]}
+    ]
+  }
+}

@@ -10,15 +10,13 @@ import { ApplicationModule } from '@seedext/application';
 import { DomainModule } from '@seedext/domain';
 import { InfrastructureModule } from '@seedext/infrastructure';
 import type { serveWeb } from '@seedext/web';
-import { InfrastructureQueryAdapter } from './adapters';
+import { InfrastructureAdapter } from './adapters';
 import type { bootstrapConfig } from './bootstrap.config';
 
 @Module({
   imports: [
     ApiModule,
-    ApplicationModule.register(
-      DomainModule.register(InfrastructureQueryAdapter),
-    ),
+    ApplicationModule.register(DomainModule.register(InfrastructureAdapter)),
     InfrastructureModule,
   ],
 })

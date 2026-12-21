@@ -1,3 +1,7 @@
 export { PersistenceModule } from './persistence.module';
 export { PersistenceService } from './persistence.service';
-export type { WorkspaceQueryHandler } from './handlers';
+export type {
+  ItemHandler,
+  ExtractionCommandHandler,
+  WorkspaceQueryHandler,
+} from './handlers';

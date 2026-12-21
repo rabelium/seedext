@@ -4,6 +4,18 @@ import {
   ListUsersUseCase,
   type DirectoryQueries,
 } from './directory';
+import {
+  GetExtractionUseCase,
+  RetryExtractionUseCase,
+  type ExtractionPort,
+} from './extraction';
+import {
+  GetItemUseCase,
+  ListSharedItemsUseCase,
+  CorrectItemUseCase,
+  ShareItemUseCase,
+  type ItemPort,
+} from './items';
 import { DomainHealthUseCase, type HealthQueries } from './health';
 import {
   GetTranscriptUseCase,
@@ -14,19 +26,29 @@ import {
 @Module({})
 export class DomainModule {
   static register<
-    Queries extends DirectoryQueries & MeetingQueries & HealthQueries,
-  >(adapter: Type<Queries>): DynamicModule {
+    Ports extends DirectoryQueries &
+      MeetingQueries &
+      HealthQueries &
+      ExtractionPort &
+      ItemPort,
+  >(adapter: Type<Ports>): DynamicModule {
     const useCases = [
       ListOrganizationsUseCase,
       ListUsersUseCase,
       ListMeetingsUseCase,
       GetTranscriptUseCase,
+      GetItemUseCase,
+      ListSharedItemsUseCase,
+      CorrectItemUseCase,
+      ShareItemUseCase,
+      GetExtractionUseCase,
+      RetryExtractionUseCase,
       DomainHealthUseCase,
     ];
     const providers = useCases.map((UseCase) => ({
       provide: UseCase,
       inject: [adapter],
-      useFactory: (queries: Queries) => new UseCase(queries),
+      useFactory: (ports: Ports) => new UseCase(ports),
     }));
     return {
       module: DomainModule,

@@ -5,13 +5,21 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import {
+  ItemsController,
+  ExtractionController,
   HealthController,
   MeetingsController,
   OrganizationsController,
 } from './controllers';
 
 @Module({
-  controllers: [HealthController, MeetingsController, OrganizationsController],
+  controllers: [
+    ItemsController,
+    ExtractionController,
+    HealthController,
+    MeetingsController,
+    OrganizationsController,
+  ],
 })
 export class ApiModule {
   static async start(root: DynamicModule): Promise<NestFastifyApplication> {

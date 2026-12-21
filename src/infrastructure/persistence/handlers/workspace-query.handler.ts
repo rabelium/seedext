@@ -1,20 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { QueryHandler } from '@rabelium/cqrs';
+import { ItemService } from '../services';
 import type { DataSource, SelectQueryBuilder } from 'typeorm';
 import {
+  ExtractionRun,
   Meeting,
-  MeetingParticipant,
-  MeetingShare,
   Organization,
   TranscriptTurn,
   User,
 } from '../entities';
-import type { DirectoryRow, MeetingRow, TranscriptTurnRow } from '../types';
+import type {
+  ExtractionRow,
+  MeetingRequest,
+  DirectoryRow,
+  MeetingRow,
+  TranscriptTurnRow,
+} from '../types';
 
 @Injectable()
 export class WorkspaceQueryHandler {
-  constructor(@InjectDataSource() private readonly source: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly source: DataSource,
+    private readonly items: ItemService,
+  ) {}
 
   @QueryHandler('store.organizations.list.v1')
   organizations(): Promise<DirectoryRow[]> {
@@ -72,8 +81,8 @@ export class WorkspaceQueryHandler {
       .addSelect('owner.name', 'ownerName')
       .addSelect('meeting.startedAt', 'startedAt')
       .addSelect('meeting.durationMinutes', 'durationMinutes')
-      .addSelect('participant.userId IS NOT NULL', 'isParticipant')
-      .addSelect('share.userId IS NOT NULL', 'isShared')
+      .addSelect('reader.participant', 'isParticipant')
+      .addSelect('reader.shared', 'isShared')
       .orderBy('meeting.startedAt', 'DESC')
       .addOrderBy('meeting.id')
       .getRawMany<MeetingRow>();
@@ -88,11 +97,7 @@ export class WorkspaceQueryHandler {
     organizationId,
     userId,
     meetingId,
-  }: {
-    organizationId: string;
-    userId: string;
-    meetingId: string;
-  }): Promise<TranscriptTurnRow[] | null> {
+  }: MeetingRequest): Promise<TranscriptTurnRow[] | null> {
     const visible = await this.visibleMeetings(organizationId, userId);
     if (!visible) return null;
     const turns = await visible
@@ -115,6 +120,28 @@ export class WorkspaceQueryHandler {
     return turns.filter((turn) => turn.position !== null);
   }
 
+  @QueryHandler('store.extraction.get.v1')
+  async extraction({
+    organizationId,
+    userId,
+    meetingId,
+  }: MeetingRequest): Promise<ExtractionRow | null> {
+    const visible = await this.visibleMeetings(organizationId, userId);
+    if (!visible) return null;
+    const run = await visible
+      .andWhere('meeting.id = :meetingId', { meetingId })
+      .innerJoin(ExtractionRun, 'run', 'run.meetingId = meeting.id')
+      .select('run.status', 'status')
+      .addSelect('run.provider', 'provider')
+      .getRawOne<Omit<ExtractionRow, 'items'>>();
+    if (!run) return null;
+    const items =
+      run.status === 'completed'
+        ? await this.items.read({ organizationId, userId }, { meetingId })
+        : [];
+    return { ...run, items };
+  }
+
   private async visibleMeetings(
     organizationId: string,
     userId: string,
@@ -128,22 +155,11 @@ export class WorkspaceQueryHandler {
     return this.source
       .getRepository(Meeting)
       .createQueryBuilder('meeting')
-      .leftJoin(
-        MeetingParticipant,
-        'participant',
-        'participant.organizationId = meeting.organizationId AND participant.meetingId = meeting.id AND participant.userId = :userId',
-      )
-      .leftJoin(
-        MeetingShare,
-        'share',
-        'share.organizationId = meeting.organizationId AND share.meetingId = meeting.id AND share.userId = :userId',
-      )
-      .where(
-        `(share.userId IS NOT NULL OR (
-          meeting.organizationId = :organizationId
-          AND (meeting.ownerId = :userId OR participant.userId IS NOT NULL)
-        ))`,
-        { organizationId, userId },
+      .innerJoin(
+        'meeting_readers',
+        'reader',
+        'reader.meeting_id = meeting.id AND reader.user_id = :userId',
+        { userId },
       );
   }
 }

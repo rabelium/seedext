@@ -1,14 +1,22 @@
 import { Test } from '@nestjs/testing';
 import { CqrsModule, EventBus } from '@rabelium/cqrs';
-import type { WorkspaceQueries } from '@seedext/api';
+import type { WorkspaceMessages } from '@seedext/api';
 import {
   ApplicationModule,
+  type ItemsHandler,
+  type ExtractionHandler,
   type DirectoryHandler,
   type MeetingsHandler,
 } from '@seedext/application';
 import {
   DomainModule,
+  Extraction,
+  type ExtractionRecord,
+  Item,
+  GetExtractionUseCase,
   GetTranscriptUseCase,
+  type ItemPort,
+  type ExtractionPort,
   type DirectoryQueries,
   type MeetingQueries,
   ListMeetingsUseCase,
@@ -20,27 +28,45 @@ import {
   TranscriptTurn,
   User,
 } from '@seedext/domain';
-import type { WorkspaceQueryHandler } from '@seedext/infrastructure';
-import { InfrastructureQueryAdapter, type QueryMessage } from './adapters';
+import type {
+  ItemHandler,
+  ExtractionCommandHandler,
+  WorkspaceQueryHandler,
+} from '@seedext/infrastructure';
+import { InfrastructureAdapter, type RequestMessage } from './adapters';
 
 it('keeps API messages aligned with the application handlers’ inputs and mapped responses', () => {
-  expectTypeOf<WorkspaceQueries>().toEqualTypeOf<{
-    'directory.organizations.v1': QueryMessage<
+  expectTypeOf<WorkspaceMessages>().toEqualTypeOf<{
+    'items.shared.v1': RequestMessage<ItemsHandler['shared']>;
+    'items.get.v1': RequestMessage<ItemsHandler['get']>;
+    'items.correct.v1': RequestMessage<ItemsHandler['correct']>;
+    'items.share.v1': RequestMessage<ItemsHandler['share']>;
+    'extraction.get.v1': RequestMessage<ExtractionHandler['get']>;
+    'extraction.retry.v1': RequestMessage<ExtractionHandler['retry']>;
+    'directory.organizations.v1': RequestMessage<
       DirectoryHandler['organizations']
     >;
-    'directory.users.v1': QueryMessage<DirectoryHandler['users']>;
-    'meetings.visible.v1': QueryMessage<MeetingsHandler['meetings']>;
-    'meetings.transcript.v1': QueryMessage<MeetingsHandler['transcript']>;
+    'directory.users.v1': RequestMessage<DirectoryHandler['users']>;
+    'meetings.visible.v1': RequestMessage<MeetingsHandler['meetings']>;
+    'meetings.transcript.v1': RequestMessage<MeetingsHandler['transcript']>;
   }>();
 });
 
-it('keeps the domain query port aligned with persistence handlers', () => {
+it('keeps domain ports aligned with persistence handlers', () => {
   expectTypeOf<{
+    listSharedItems: ItemHandler['shared'];
+    getItem: ItemHandler['get'];
+    correctItem: ItemHandler['correct'];
+    shareItem: ItemHandler['share'];
+    getExtraction: WorkspaceQueryHandler['extraction'];
+    retryExtraction: ExtractionCommandHandler['retryExtraction'];
     listOrganizations: WorkspaceQueryHandler['organizations'];
     listUsers: WorkspaceQueryHandler['users'];
     listMeetings: WorkspaceQueryHandler['meetings'];
     getTranscript: WorkspaceQueryHandler['transcript'];
-  }>().toExtend<DirectoryQueries & MeetingQueries>();
+  }>().toExtend<
+    ItemPort & ExtractionPort & DirectoryQueries & MeetingQueries
+  >();
 });
 
 const viewer = { organizationId: 'org-a', userId: 'viewer' };
@@ -67,17 +93,19 @@ const turn = {
 const app = await Test.createTestingModule({
   imports: [
     CqrsModule.forRoot(),
-    ApplicationModule.register(
-      DomainModule.register(InfrastructureQueryAdapter),
-    ),
+    ApplicationModule.register(DomainModule.register(InfrastructureAdapter)),
   ],
 }).compile();
 const bus = app.get(EventBus);
+const getExtraction = vi.fn<() => Promise<ExtractionRecord | null>>();
+const retryExtraction = vi.fn<() => Promise<boolean>>();
 const checkHealth = vi.fn(() => true);
 const listMeetings = vi.fn(() => [meeting]);
 const getTranscript = vi.fn<() => (typeof turn)[] | null>(() => [turn]);
 
 beforeAll(async () => {
+  bus.handle('store.extraction.get.v1', getExtraction);
+  bus.handle('store.extraction.retry.v1', retryExtraction);
   bus.handle('health.infrastructure.v1', checkHealth);
   bus.handle('store.organizations.list.v1', () => [
     { id: 'org-a', name: 'Organization A' },
@@ -164,4 +192,71 @@ it('returns a transcript with domain turns and preserves the difference between 
   await expect(
     bus.execute('meetings.transcript.v1', input),
   ).resolves.toBeNull();
+});
+
+it('keeps provider details private and distinguishes an empty extraction from a denied read', async () => {
+  const input = { ...viewer, meetingId: meeting.id };
+  getExtraction.mockResolvedValue({
+    status: 'completed',
+    provider: 'simulated-v1',
+    items: [],
+  });
+  const result = await app.get(GetExtractionUseCase).execute(input);
+  expect(result).toBeInstanceOf(Extraction);
+  await expect(bus.execute('extraction.get.v1', input)).resolves.toStrictEqual({
+    status: 'completed',
+    simulated: true,
+    items: [],
+  });
+  getExtraction.mockResolvedValueOnce(null);
+  await expect(bus.execute('extraction.get.v1', input)).resolves.toBeNull();
+  expect(getExtraction).toHaveBeenLastCalledWith(input);
+});
+
+it('maps extracted records through the same domain items as individual reads', async () => {
+  const input = { ...viewer, meetingId: meeting.id };
+  const record = {
+    id: 'item',
+    type: 'decision' as const,
+    summary: 'Publish the report',
+    assignees: [],
+    timing: null,
+    condition: null,
+    review: 'confirmed' as const,
+    version: 1,
+    canEdit: false,
+    canShare: false,
+    canReview: false,
+    reviewReason: null,
+    evidence: [1],
+    history: null,
+    recipients: null,
+  };
+  getExtraction.mockResolvedValue({
+    status: 'completed',
+    provider: 'simulated-v1',
+    items: [record],
+  });
+  const result = await app.get(GetExtractionUseCase).execute(input);
+  expect(result?.items[0]).toBeInstanceOf(Item);
+  const response = await app
+    .get<EventBus<WorkspaceMessages>>(EventBus)
+    .execute('extraction.get.v1', input);
+  expect(response).toMatchObject({ items: [{ id: record.id, evidence: [1] }] });
+  expect(response?.items[0]).not.toHaveProperty('data');
+});
+
+it('acknowledges a retry only after the owner has claimed a failed run', async () => {
+  const input = {
+    ...viewer,
+    userId: meeting.ownerId,
+    organizationId: meeting.organizationId,
+    meetingId: meeting.id,
+  };
+  retryExtraction.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await expect(
+    bus.execute('extraction.retry.v1', input),
+  ).resolves.toMatchObject({ status: 'queued', items: [] });
+  await expect(bus.execute('extraction.retry.v1', input)).resolves.toBeNull();
+  expect(retryExtraction).toHaveBeenLastCalledWith(input);
 });

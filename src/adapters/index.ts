@@ -1,2 +1,2 @@
-export { InfrastructureQueryAdapter } from './infrastructure-query.adapter';
-export type { QueryMessage } from './query-message.type';
+export { InfrastructureAdapter } from './infrastructure.adapter';
+export type { RequestMessage } from './request-message.type';

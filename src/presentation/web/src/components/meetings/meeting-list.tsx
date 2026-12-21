@@ -3,14 +3,15 @@ import {
   Building2,
   Clock3,
   Crown,
-  FileText,
   Share2,
   UserRound,
   Users,
 } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { IconButton } from '@/components/ui';
 import { cn, WorkspaceHelper } from '@/helpers';
 import type { MeetingSummary } from './meeting-summary.type';
+import { meetingViews } from './meeting-views';
+import type { MeetingView } from './meeting-view.type';
 import { TranscriptPanel } from './transcript-panel';
 
 const access = {
@@ -38,8 +39,11 @@ export function MeetingList({
   meetings: MeetingSummary[];
   meetingsPath: string;
 }) {
-  const [selectedId, setSelectedId] = useState<string>();
-  const selected = meetings.find((meeting) => meeting.id === selectedId);
+  const [selection, setSelection] = useState<{
+    id: string;
+    view: MeetingView;
+  }>();
+  const selected = meetings.find((meeting) => meeting.id === selection?.id);
   return (
     <>
       <table className="block w-full text-left text-sm lg:table">
@@ -119,30 +123,40 @@ export function MeetingList({
                     {badge.label}
                   </span>
                 </td>
-                <td className="text-right lg:pr-5 lg:pl-3 lg:text-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="border-primary/20 bg-card text-secondary-foreground after:absolute after:inset-0 hover:text-secondary-foreground"
-                    title="View transcript"
-                    aria-label={`Transcript for ${meeting.title}`}
-                    aria-haspopup="dialog"
-                    onClick={() => setSelectedId(meeting.id)}
-                  >
-                    <FileText aria-hidden="true" />
-                  </Button>
+                <td className="text-right whitespace-nowrap lg:pr-5 lg:pl-3 lg:text-center">
+                  <div className="inline-flex gap-1.5">
+                    {meetingViews.map(({ value, label, icon: Icon }) => (
+                      <IconButton
+                        icon={Icon}
+                        key={value}
+                        variant="outline"
+                        className={cn(
+                          'border-primary/20 bg-card text-secondary-foreground hover:text-secondary-foreground',
+                          value === 'transcript'
+                            ? 'after:absolute after:inset-0'
+                            : 'relative',
+                        )}
+                        title={'View ' + label.toLowerCase()}
+                        aria-label={label + ' for ' + meeting.title}
+                        aria-haspopup="dialog"
+                        onClick={() =>
+                          setSelection({ id: meeting.id, view: value })
+                        }
+                      />
+                    ))}
+                  </div>
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      {selected && (
+      {selected && selection && (
         <TranscriptPanel
           meeting={selected}
+          initialView={selection.view}
           meetingsPath={meetingsPath}
-          onDismiss={() => setSelectedId(undefined)}
+          onDismiss={() => setSelection(undefined)}
         />
       )}
     </>

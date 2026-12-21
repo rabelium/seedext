@@ -1,0 +1,44 @@
+import { itemMapper } from './item.mapper';
+import { correctionValidator } from '../validators';
+
+it('omits private context and management fields from a shared editor response', () => {
+  const fields = {
+    summary: 'Deliver report',
+    assignees: [],
+    condition: null,
+    timing: null,
+    review: 'confirmed',
+  };
+  const shared = {
+    ...fields,
+    id: 'i',
+    type: 'decision',
+    version: 2,
+    canEdit: true,
+    canReview: false,
+    canShare: false,
+  };
+  expect(
+    itemMapper.parse({
+      data: {
+        ...shared,
+        evidence: null,
+        reviewReason: 'private',
+        meetingId: 'm-005',
+        history: [{ actor: 'Owner', at: 'now', before: fields, after: fields }],
+        recipients: [{ id: 'viewer', name: 'Recipient' }],
+      },
+    }),
+  ).toStrictEqual(shared);
+});
+
+it.each([
+  { version: 1 },
+  { summary: 'No version' },
+  { version: 1, summary: ' ' },
+  { version: 1, assignees: ['A', ' A '] },
+  { version: 1, summary: 'Valid', canReview: true },
+  { version: 1, evidence: [1] },
+])('rejects invalid corrections %o', (patch) => {
+  expect(correctionValidator.safeParse(patch).success).toBe(false);
+});

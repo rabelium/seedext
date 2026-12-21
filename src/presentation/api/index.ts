@@ -1,2 +1,2 @@
 export { ApiModule } from './api.module';
-export type { WorkspaceQueries } from './types';
+export type { WorkspaceMessages } from './types';

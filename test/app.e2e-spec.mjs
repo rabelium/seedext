@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, test } from 'vitest';
+import { afterAll, beforeAll, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -11,6 +11,7 @@ function testStack() {
     ...process.env,
     COMPOSE_FILE: 'compose.yaml',
     WEB_PORT: '0',
+    SIMULATED_FAILURE_MEETING_ID: 'm-003',
     CQRS_TRANSPORT: 'redis',
     CQRS_NAMESPACE: 'seedext_test',
     REDIS_PASSWORD: randomUUID(),
@@ -166,10 +167,331 @@ test('the organization and viewer determine which meetings are visible', async (
 }, 30_000);
 
 test(
+  'authorizes extraction reads and retries without blocking transcripts',
+  { timeout: 90_000 },
+  async () => {
+    const base =
+      'http://' +
+      (await compose('port', 'app', '3000')) +
+      '/api/organizations/org-tilleul/users/';
+    const path = (user, meeting) =>
+      base + user + '/meetings/' + meeting + '/extraction';
+    const owner = path('u-102', 'm-003');
+    const retry = (url) => fetch(url + '/retry', { method: 'POST' });
+    const read = async (url) => {
+      const response = await fetch(url);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      return response.json();
+    };
+    await vi.waitFor(
+      async () => assert.equal((await read(owner)).status, 'failed'),
+      { interval: 300, timeout: 15000 },
+    );
+    assert.equal((await retry(path('u-103', 'm-003'))).status, 404);
+    assert.equal((await retry(path('u-105', 'm-003'))).status, 404);
+    const responses = await Promise.all([retry(owner), retry(owner)]);
+    assert.deepEqual(
+      responses.map((r) => r.status).sort((a, b) => a - b),
+      [202, 404],
+    );
+    assert(['queued', 'processing'].includes((await read(owner)).status));
+    assert.equal(
+      (await fetch(base + 'u-102/meetings/m-003/transcript')).status,
+      200,
+    );
+
+    await vi.waitFor(
+      async () =>
+        assert.equal(
+          await sql(
+            "SELECT count(*) FROM extraction_runs WHERE status='completed'",
+          ),
+          '12',
+        ),
+      { interval: 500, timeout: 35000 },
+    );
+    const run = await read(owner);
+    assert.equal(
+      await sql(`SELECT count(*) FROM extraction_runs WHERE provider='simulated-v1'
+      AND (result->>'inputTokens')::int = 0 AND (result->>'outputTokens')::int = 0`),
+      '12',
+    );
+    assert.equal(run.simulated, true);
+    assert.equal(run.items[0].type, 'decision');
+    assert.deepEqual(run.items[1].assignees, ['Théo Marchand']);
+    assert.deepEqual(run.items[1].evidence, [3, 7, 8]);
+    assert.equal((await retry(owner)).status, 404);
+    assert.equal(
+      await sql("SELECT attempt FROM extraction_runs WHERE meeting_id='m-003'"),
+      '2',
+    );
+    assert.equal((await fetch(path('u-105', 'm-003'))).status, 404);
+    assert.equal((await fetch(path('u-102', 'm-010'))).status, 404);
+    assert.equal((await fetch(path('u-103', 'missing'))).status, 404);
+    assert.equal((await fetch(path('u-201', 'm-010'))).status, 404);
+    assert.equal((await read(path('u-103', 'm-010'))).items.length, 8);
+    const empty = await read(
+      base.replace('org-tilleul', 'org-trois-rivieres') +
+        'u-210/meetings/m-008/extraction',
+    );
+    assert.deepEqual(empty, {
+      status: 'completed',
+      simulated: true,
+      items: [],
+    });
+
+    // Simulate a process killed mid-run, then confirm only the abandoned job is reclaimed.
+    await sql(
+      "UPDATE extraction_runs SET status='processing',started_at=now()-interval '2 minutes',result=NULL WHERE meeting_id='m-001'",
+    );
+    await vi.waitFor(
+      async () =>
+        assert.equal(
+          await sql(
+            "SELECT status,attempt FROM extraction_runs WHERE meeting_id='m-001'",
+          ),
+          'completed|2',
+        ),
+      { interval: 400, timeout: 9000 },
+    );
+    assert.equal(
+      await sql(
+        "SELECT sum(jsonb_array_length(result->'items')) FROM extraction_runs",
+      ),
+      '108',
+    );
+
+    await compose('restart', 'app');
+    await compose('up', '--wait', '--no-deps', 'app');
+    assert.equal(
+      await sql(
+        "SELECT count(*),sum(attempt) FROM extraction_runs WHERE status='completed'",
+      ),
+      '12|14',
+    );
+  },
+);
+
+test(
+  'corrects and shares individual items without extending meeting access',
+  { timeout: 60000 },
+  async () => {
+    const base =
+      'http://' +
+      (await compose('port', 'app', '3000')) +
+      '/api/organizations/';
+    const viewer = (id, org = 'org-tilleul') => base + org + '/users/' + id;
+    const owner = viewer('u-102'),
+      recipient = viewer('u-105'),
+      assignee = viewer('u-104');
+    const get = async (url) => {
+      const response = await fetch(url);
+      assert.equal(response.status, 200, url);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      return response.json();
+    };
+    const write = async (url, method, body) =>
+      (
+        await fetch(url, {
+          method,
+          headers: body ? { 'Content-Type': 'application/json' } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        })
+      ).status;
+    const source = owner + '/meetings/m-003/extraction';
+    await vi.waitFor(
+      async () => {
+        // This test also runs alone, with the simulator's first attempt set to fail.
+        const { status } = await get(source);
+        if (status === 'failed')
+          assert.equal(await write(source + '/retry', 'POST'), 202);
+        assert.equal(status, 'completed');
+        assert.equal(await sql('SELECT count(*) FROM items'), '108');
+      },
+      { timeout: 35000, interval: 500 },
+    );
+    const { items } = await get(source);
+    const [decision, action] = items;
+    const link = (item) => '/items/' + item.id;
+    const grant = (item) => link(item) + '/shares/u-105';
+    assert.equal((await get(assignee + link(action))).canShare, true);
+    assert.equal(await write(assignee + grant(decision), 'PUT'), 404);
+    assert.equal(await write(assignee + grant(action), 'PUT'), 204);
+    assert.equal(await write(assignee + grant(action), 'DELETE'), 204);
+    assert.equal(
+      await write(assignee + link(action), 'PATCH', {
+        version: 1,
+        summary: 'changed',
+      }),
+      404,
+    );
+    assert.equal(
+      await write(owner + link(action) + '/shares/u-201', 'PUT'),
+      400,
+    );
+    assert.equal(
+      await write(owner + link(action), 'PATCH', { version: 1, assignees: [] }),
+      400,
+    );
+    assert.equal(
+      await write(owner + link(action), 'PATCH', { version: 1, evidence: [1] }),
+      400,
+    );
+    assert.equal(
+      await write(owner + link(decision), 'PATCH', {
+        version: 1,
+        assignees: ['Hugo'],
+      }),
+      400,
+    );
+    for (const item of [action, decision]) {
+      const other = item === decision ? action : decision;
+      const url = owner + link(item);
+      assert.equal(
+        await write(url, 'PATCH', { version: 1, summary: item.summary }),
+        204,
+      );
+      assert.equal((await get(url)).version, 1);
+      const changes = {
+        version: 1,
+        summary: 'Updated ' + item.type,
+        timing: 'Friday',
+      };
+      const edits = await Promise.all([
+        write(url, 'PATCH', changes),
+        write(url, 'PATCH', changes),
+      ]);
+      assert.deepEqual(
+        edits.sort((a, b) => a - b),
+        [204, 409],
+      );
+      const edited = await get(url);
+      assert.equal(edited.history.length, 1);
+      assert.equal(edited.history[0].before.summary, item.summary);
+      assert.equal(edited.history[0].after.timing, 'Friday');
+      assert.deepEqual(edited.evidence, item.evidence);
+      assert.equal(await write(owner + grant(item), 'PUT'), 204);
+      assert.equal(await write(owner + grant(item), 'PUT'), 204);
+      assert.equal((await get(url)).recipients.length, 1);
+      const shared = await get(recipient + link(item));
+      assert.deepEqual(await get(recipient + '/items'), [shared]);
+      assert.equal(shared.canEdit, true);
+      assert.equal(shared.canShare, false);
+      for (const field of [
+        'meetingId',
+        'evidence',
+        'history',
+        'recipients',
+        'reviewReason',
+      ])
+        assert(!Object.hasOwn(shared, field), field);
+      for (const path of [
+        link(other),
+        '/meetings/m-003/extraction',
+        '/meetings/m-003/transcript',
+      ]) {
+        assert.equal((await fetch(recipient + path)).status, 404);
+      }
+      assert.equal(
+        (await fetch(viewer('u-105', 'org-trois-rivieres') + link(item)))
+          .status,
+        404,
+      );
+      assert.equal(
+        await write(recipient + link(item) + '/shares/u-106', 'PUT'),
+        404,
+      );
+      assert.equal(
+        await write(recipient + link(item), 'PATCH', {
+          version: 2,
+          review: 'dismissed',
+        }),
+        400,
+      );
+      const patch = { version: 2, condition: 'If approved' };
+      if (item.type === 'action') patch.assignees = ['Sophie Garnier'];
+      assert.equal(await write(recipient + link(item), 'PATCH', patch), 204);
+      assert.equal((await get(recipient + link(item))).canShare, false);
+      const current = (await get(source)).items.find(
+        (row) => row.id === item.id,
+      );
+      assert.equal(current.condition, 'If approved');
+      assert.equal(current.history[0].actor, 'Sophie Garnier');
+      assert.equal(current.history.length, 2);
+      if (item.type === 'action') {
+        // Adding a second name must not authorize the editor's earlier self-assignment.
+        assert.equal(
+          await write(url, 'PATCH', {
+            version: 3,
+            assignees: ['Sophie Garnier', 'Another person'],
+          }),
+          204,
+        );
+        assert.equal((await get(recipient + link(item))).canShare, false);
+      }
+      assert.equal(await write(owner + grant(item), 'DELETE'), 204);
+      assert.deepEqual(await get(recipient + '/items'), []);
+      assert.equal((await fetch(recipient + link(item))).status, 404);
+      assert.equal(
+        await write(recipient + link(item), 'PATCH', {
+          version: 3,
+          summary: 'denied',
+        }),
+        404,
+      );
+    }
+    // Revoking an item grant must leave independent meeting readership intact.
+    const participant = viewer('u-103');
+    const decisionGrant = owner + link(decision) + '/shares/u-103';
+    assert.equal(await write(decisionGrant, 'PUT'), 204);
+    assert.equal((await get(participant + link(decision))).canEdit, true);
+    assert.equal(await write(decisionGrant, 'DELETE'), 204);
+    const readOnly = await get(participant + link(decision));
+    assert.equal(readOnly.canEdit, false);
+    assert.deepEqual(readOnly.evidence, decision.evidence);
+    const pendingOwner = viewer('u-210', 'org-trois-rivieres');
+    const pending = (
+      await get(pendingOwner + '/meetings/m-011/extraction')
+    ).items.find((item) => item.review === 'pending');
+    assert.equal(
+      await write(pendingOwner + link(pending), 'PATCH', {
+        version: 1,
+        review: 'confirmed',
+      }),
+      400,
+    );
+    assert.equal(
+      await write(pendingOwner + link(pending), 'PATCH', {
+        version: 1,
+        review: 'confirmed',
+        assignees: ['Julien Petit'],
+      }),
+      204,
+    );
+    assert.equal((await get(pendingOwner + link(pending))).review, 'confirmed');
+    const external = await get(viewer('u-103') + '/meetings/m-010/extraction');
+    assert(
+      external.items.every(
+        (item) => !item.canEdit && !item.canShare && item.evidence.length,
+      ),
+    );
+    await compose('restart', 'app');
+    await compose('up', '--wait', '--no-deps', 'app');
+    const restarted =
+      'http://' +
+      (await compose('port', 'app', '3000')) +
+      '/api/organizations/org-tilleul/users/';
+    assert.equal((await get(restarted + 'u-102' + link(action))).version, 4);
+    assert.deepEqual(await get(restarted + 'u-105/items'), []);
+  },
+);
+
+test(
   'Compose migrates and seeds on startup without overwriting changes on restart',
   { timeout: 60_000 },
   async () => {
-    assert.equal(await sql('SELECT count(*) FROM migrations'), '2');
+    assert.equal(await sql('SELECT count(*) FROM migrations'), '4');
     assert.equal(
       await sql(`
     SELECT (SELECT count(*) FROM organizations), (SELECT count(*) FROM users),
@@ -198,10 +520,13 @@ test(
       /foreign key constraint/,
     );
 
-    // Simulate an existing database seeded before external sharing was supported.
+    await db('revert');
+    // Revert extraction first, then simulate an installation without external sharing.
+    await db('revert');
     await db('revert');
     assert.equal(await sql(recipients), 'u-201');
     await db('migrate');
+    assert.equal(await sql('SELECT count(*) FROM extraction_runs'), '12');
     assert.equal(await sql(recipients), 'u-103\nu-201');
     const turns = JSON.parse(
       await sql(`
@@ -249,6 +574,7 @@ test(
     assert.equal(remaining.length, 4);
     assert(!remaining.some((meeting) => meeting.id === 'm-010'));
     assert.equal((await fetch(external + '/m-010/transcript')).status, 404);
+    assert.equal((await fetch(external + '/m-010/extraction')).status, 404);
     await compose('restart', 'app');
     await compose('up', '--wait', '--no-deps', 'app');
     assert.equal(
@@ -265,6 +591,8 @@ test(
     assert.match(await compose('logs', 'app'), /Inserted 0 of 12/);
     assert.match(await db('seed'), /Inserted 0 of 12/);
     assert.equal(await sql(recipients), '');
+    await db('revert');
+    await db('revert');
     await db('revert');
     await db('revert');
     assert.equal(

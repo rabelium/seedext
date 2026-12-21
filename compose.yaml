@@ -61,6 +61,7 @@ services:
     init: true
     restart: unless-stopped
     environment:
+      SIMULATED_FAILURE_MEETING_ID: ${SIMULATED_FAILURE_MEETING_ID:-}
       POSTGRES_BOOTSTRAP: ${POSTGRES_BOOTSTRAP:-true}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: '5432'

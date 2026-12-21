@@ -1,6 +1,20 @@
 export class WorkspaceHelper {
+  private static readonly base = '/api/organizations';
+
+  static write(
+    path: string,
+    method: 'PUT' | 'DELETE' | 'POST' | 'PATCH',
+    body?: object,
+  ): Promise<Response> {
+    return fetch(this.base + path, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  }
+
   static async get<T>(path: string, signal: AbortSignal): Promise<T> {
-    const response = await fetch('/api/organizations' + path, {
+    const response = await fetch(this.base + path, {
       signal,
       cache: 'no-store',
     });

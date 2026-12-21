@@ -1,4 +1,9 @@
 export type { DirectoryEntry } from './directory-entry.interface';
 export type { MeetingSummary } from './meeting-summary.interface';
 export type { TranscriptTurn } from './transcript-turn.interface';
-export type { WorkspaceQueries } from './workspace-queries.interface';
+export type { WorkspaceMessages } from './workspace-messages.interface';
+export type { Extraction } from './extraction.interface';
+export type { MeetingRequest } from './meeting-request.interface';
+export type { Item } from './item.interface';
+export type { ItemRequest } from './item-request.interface';
+export type { ItemChange } from './item-change.type';

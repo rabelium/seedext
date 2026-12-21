@@ -10,12 +10,12 @@ import { EventBus } from '@rabelium/cqrs';
 import type {
   MeetingSummary,
   TranscriptTurn,
-  WorkspaceQueries,
+  WorkspaceMessages,
 } from '../types';
 
 @Controller('organizations/:organizationId/users/:userId/meetings')
 export class MeetingsController {
-  constructor(private readonly bus: EventBus<WorkspaceQueries>) {}
+  constructor(private readonly bus: EventBus<WorkspaceMessages>) {}
 
   @Get()
   @Header('Cache-Control', 'private, no-store')

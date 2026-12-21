@@ -1,10 +1,10 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { EventBus } from '@rabelium/cqrs';
-import type { DirectoryEntry, WorkspaceQueries } from '../types';
+import type { DirectoryEntry, WorkspaceMessages } from '../types';
 
 @Controller('organizations')
 export class OrganizationsController {
-  constructor(private readonly bus: EventBus<WorkspaceQueries>) {}
+  constructor(private readonly bus: EventBus<WorkspaceMessages>) {}
 
   @Get()
   organizations(): Promise<DirectoryEntry[]> {

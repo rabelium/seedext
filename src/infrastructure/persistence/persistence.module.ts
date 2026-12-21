@@ -4,7 +4,12 @@ import { ConfigModule, type ConfigType } from '@nestjs/config';
 import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { persistenceConfig } from '../configuration';
 import * as entities from './entities';
-import { WorkspaceQueryHandler } from './handlers';
+import {
+  ItemHandler,
+  ExtractionCommandHandler,
+  WorkspaceQueryHandler,
+} from './handlers';
+import { ItemService } from './services';
 import { PersistenceService } from './persistence.service';
 
 const configModule = ConfigModule.forFeature(persistenceConfig);
@@ -27,7 +32,13 @@ const configModule = ConfigModule.forFeature(persistenceConfig);
       }),
     }),
   ],
-  providers: [PersistenceService, WorkspaceQueryHandler],
+  providers: [
+    ItemService,
+    PersistenceService,
+    WorkspaceQueryHandler,
+    ItemHandler,
+    ExtractionCommandHandler,
+  ],
   exports: [PersistenceService],
 })
 export class PersistenceModule {}

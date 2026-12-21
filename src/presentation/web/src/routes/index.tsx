@@ -4,6 +4,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { Building2, CircleAlert, LoaderCircle, UserRound } from 'lucide-react';
 import { Button, IdentitySelect, type IdentityOption } from '@/components/ui';
 import { WorkspaceHelper } from '@/helpers';
+import { ItemContext, SharedItems } from '@/components/items';
 import { MeetingList, type MeetingSummary } from '@/components/meetings';
 
 export const Route = createFileRoute('/')({ component: MeetingsPage });
@@ -101,54 +102,60 @@ function MeetingsPage() {
           />
         </div>
       </section>
-      <h1 className="mt-9 mb-5 flex items-center gap-3 text-3xl font-semibold tracking-[-0.045em] sm:text-[2rem]">
-        Meetings
-        {meetings.data && !failed && (
-          <span
-            aria-live="polite"
-            className="rounded-lg bg-secondary px-2.5 py-1 text-sm font-semibold tracking-normal text-secondary-foreground tabular-nums"
-          >
-            {meetings.data.length}
-          </span>
-        )}
-      </h1>
-      <div className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-xs">
-        {failed ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-center gap-3 p-10 text-sm"
-          >
-            <CircleAlert className="size-5 text-error-foreground" /> Couldn’t
-            load the workspace.
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void failed.refetch()}
+      <ItemContext.Provider
+        key={meetingsPath}
+        value={{
+          path: usersPath + '/' + encodeURIComponent(userId) + '/items',
+          userId,
+          members: users.data ?? [],
+        }}
+      >
+        <SharedItems />
+        <h1 className="mt-9 mb-5 flex items-center gap-3 text-3xl font-semibold tracking-[-0.045em] sm:text-[2rem]">
+          Meetings
+          {meetings.data && !failed && (
+            <span
+              aria-live="polite"
+              className="rounded-lg bg-secondary px-2.5 py-1 text-sm font-semibold tracking-normal text-secondary-foreground tabular-nums"
             >
-              Try again
-            </Button>
-          </div>
-        ) : emptyDirectory ? (
-          <p className="p-12 text-center text-muted-foreground">
-            No users available.
-          </p>
-        ) : !organization || !meetings.data ? (
-          <p className="flex items-center justify-center gap-2 p-12 text-sm text-muted-foreground">
-            <LoaderCircle className="size-4 motion-safe:animate-spin" /> Loading
-            meetings…
-          </p>
-        ) : meetings.data.length ? (
-          <MeetingList
-            key={meetingsPath}
-            meetings={meetings.data}
-            meetingsPath={meetingsPath}
-          />
-        ) : (
-          <p className="p-12 text-center text-muted-foreground">
-            No meetings are available to this user.
-          </p>
-        )}
-      </div>
+              {meetings.data.length}
+            </span>
+          )}
+        </h1>
+        <div className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-xs">
+          {failed ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-center gap-3 p-10 text-sm"
+            >
+              <CircleAlert className="size-5 text-error-foreground" /> Couldn’t
+              load the workspace.
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void failed.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : emptyDirectory ? (
+            <p className="p-12 text-center text-muted-foreground">
+              No users available.
+            </p>
+          ) : !organization || !meetings.data ? (
+            <p className="flex items-center justify-center gap-2 p-12 text-sm text-muted-foreground">
+              <LoaderCircle className="size-4 motion-safe:animate-spin" />{' '}
+              Loading meetings…
+            </p>
+          ) : meetings.data.length ? (
+            <MeetingList meetings={meetings.data} meetingsPath={meetingsPath} />
+          ) : (
+            <p className="p-12 text-center text-muted-foreground">
+              No meetings are available to this user.
+            </p>
+          )}
+        </div>
+      </ItemContext.Provider>
     </main>
   );
 }

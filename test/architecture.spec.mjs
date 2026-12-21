@@ -187,7 +187,7 @@ test.each(['domain', 'application'])(
         for (const item of bindings.elements) {
           assert.doesNotMatch(
             (item.propertyName ?? item.name).text,
-            /(?:Queries|UseCase|Handler)$/,
+            /(?:Queries|Port|UseCase|Handler)$/,
             file,
           );
         }
@@ -222,7 +222,7 @@ test('only application can import another layer, and only the domain', () => {
       if (role === 'core/application') {
         assert.doesNotMatch(
           source,
-          /\b(?:EventBus|DirectoryQueries|HealthQueries|MeetingQueries)\b/,
+          /\b(?:EventBus|DirectoryQueries|HealthQueries|MeetingQueries|ExtractionPort|ItemPort)\b/,
           file,
         );
       }
@@ -259,22 +259,29 @@ test('only application can import another layer, and only the domain', () => {
   }
 });
 
-test('presentation queries target application handlers and the domain adapter targets infrastructure handlers', () => {
+test('presentation requests target application handlers and the domain adapter targets infrastructure handlers', () => {
   const src = join(root, 'src');
-  const routes = (pattern, expression) =>
-    new Set(
-      globSync(pattern, {
-        cwd: src,
-        exclude: ['**/dist/**', '**/node_modules/**'],
-      }).flatMap((file) =>
-        Array.from(
-          readFileSync(join(src, file), 'utf8').matchAll(expression),
-          (match) => match[1],
-        ),
+  const routes = (pattern, expression) => {
+    const names = globSync(pattern, {
+      cwd: src,
+      exclude: ['**/dist/**', '**/node_modules/**'],
+    }).flatMap((file) =>
+      Array.from(
+        readFileSync(join(src, file), 'utf8').matchAll(expression),
+        (match) => match[1],
       ),
     );
+    const distinct = new Set(names);
+    if (expression === received)
+      assert.equal(
+        names.length,
+        distinct.size,
+        'Duplicate handler in ' + pattern,
+      );
+    return distinct;
+  };
   const sent = /\.execute\(\s*'([^']+)'/g;
-  const received = /@QueryHandler\(\s*'([^']+)'/g;
+  const received = /@(?:Query|Command)Handler\(\s*'([^']+)'/g;
   const application = routes(
     'core/application/*/handlers/*.handler.ts',
     received,
@@ -284,6 +291,7 @@ test('presentation queries target application handlers and the domain adapter ta
     received,
   );
   assert(application.size && infrastructure.size);
+  assert.equal(application.intersection(infrastructure).size, 0);
   assert.deepEqual(
     routes('presentation/api/controllers/*.controller.ts', sent),
     application,
