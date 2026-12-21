@@ -18,6 +18,7 @@ export interface Relationship {
     summary: string;
   };
   evidence: number[];
+  dependency: 'waiting' | 'satisfied' | 'inactive' | 'cancelled' | null;
   reason: string | null;
   canAccept: boolean;
   canDismiss: boolean;

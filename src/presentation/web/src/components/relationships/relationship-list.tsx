@@ -7,8 +7,15 @@ import { RelationshipContext } from './relationship-context';
 const labels = {
   RESULTS_FROM: ['Results from', 'Led to'],
   SUPERSEDES: ['Supersedes', 'Superseded by'],
-  BLOCKS: ['Blocks', 'Waiting for'],
+  BLOCKS: ['Prerequisite for', 'Depends on'],
   UPDATES: ['Progress on', 'Progress reported'],
+};
+
+const dependencyLabels = {
+  waiting: ['Blocks', 'Waiting for'],
+  satisfied: ['Prerequisite met for', 'Prerequisite met'],
+  cancelled: ['Dependency needs review', 'Prerequisite cancelled'],
+  inactive: labels.BLOCKS,
 };
 
 export function RelationshipList({ itemId }: { itemId?: string }) {
@@ -30,10 +37,10 @@ export function RelationshipList({ itemId }: { itemId?: string }) {
       {related.map((link) => {
         const outgoing = !itemId || itemId === link.source.itemId;
         const other = outgoing ? link.target : link.source;
-        const label =
-          link.reason && !outgoing && link.kind === 'BLOCKS'
-            ? 'Depends on'
-            : labels[link.kind][outgoing ? 0 : 1];
+        const directions = link.dependency
+          ? dependencyLabels[link.dependency]
+          : labels[link.kind];
+        const label = directions[outgoing ? 0 : 1];
         const turn = link.evidence[0];
         const target =
           other.itemId && other.type
@@ -44,7 +51,9 @@ export function RelationshipList({ itemId }: { itemId?: string }) {
             <div className="flex items-center justify-between gap-1">
               <span className="flex flex-wrap items-center gap-x-1.5 text-xs font-medium text-secondary-foreground">
                 <GitBranch aria-hidden="true" className="size-3.5" />
-                {link.reason ? 'Suggested · ' : ''}
+                {link.reason && link.dependency !== 'cancelled'
+                  ? 'Suggested · '
+                  : ''}
                 {label}
                 <span className="font-normal text-muted-foreground">
                   {other.meetingId} · {WorkspaceHelper.date(other.startedAt)}

@@ -4,6 +4,14 @@ import type { ItemRecord } from './item-record.interface';
 const action: ItemRecord = {
   id: 'item',
   type: 'action',
+  work: {
+    status: 'open',
+    changedAt: null,
+    canComplete: true,
+    canCancel: true,
+    blockers: [],
+    proposal: null,
+  },
   version: 1,
   canEdit: true,
   canReview: true,

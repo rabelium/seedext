@@ -50,7 +50,7 @@ export class GraphService implements OnModuleDestroy {
           UNWIND $items AS i
           MATCH (m:SeedextProjection:Meeting {id:i.meetingId})
           CREATE (m)-[:PRODUCED]->(:SeedextProjection:Item {id:i.id,meetingId:i.meetingId,
-            organizationId:m.organizationId,version:i.version,evidence:i.evidence})`,
+            organizationId:m.organizationId,version:i.version,status:i.status,evidence:i.evidence})`,
           { items: snapshot.items },
         );
         await tx.run(

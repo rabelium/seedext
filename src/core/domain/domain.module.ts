@@ -12,6 +12,7 @@ import {
 import {
   GetItemUseCase,
   ListSharedItemsUseCase,
+  ChangeActionStatusUseCase,
   CorrectItemUseCase,
   ShareItemUseCase,
   type ItemPort,
@@ -47,6 +48,7 @@ export class DomainModule {
       GetTranscriptUseCase,
       GetItemUseCase,
       ListSharedItemsUseCase,
+      ChangeActionStatusUseCase,
       CorrectItemUseCase,
       ShareItemUseCase,
       GetExtractionUseCase,

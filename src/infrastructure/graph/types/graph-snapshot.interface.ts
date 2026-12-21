@@ -1,3 +1,4 @@
+import type { ActionWork } from '../../persistence';
 import type { RelationshipRow } from './relationship-row.interface';
 
 export interface GraphSnapshot {
@@ -7,6 +8,7 @@ export interface GraphSnapshot {
     id: string;
     meetingId: string;
     version: number;
+    status: ActionWork['status'] | null;
     evidence: number[];
   }[];
   links: {

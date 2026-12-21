@@ -26,6 +26,8 @@ it('exposes an observation and its evidence without internal review fields', () 
     evidence: [15, 16],
     owner: true,
     suggested: false,
+    sourceStatus: null,
+    targetStatus: 'open',
     pending: false,
     reason: null,
   });
@@ -38,6 +40,7 @@ it('exposes an observation and its evidence without internal review fields', () 
       target,
       evidence: [15, 16],
       reason: null,
+      dependency: null,
       canAccept: false,
       canDismiss: false,
     },

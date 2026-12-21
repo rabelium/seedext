@@ -1,3 +1,5 @@
 export class ItemChange {
-  constructor(readonly status: 'ok' | 'invalid' | 'missing' | 'conflict') {}
+  constructor(
+    readonly status: 'ok' | 'blocked' | 'invalid' | 'missing' | 'conflict',
+  ) {}
 }

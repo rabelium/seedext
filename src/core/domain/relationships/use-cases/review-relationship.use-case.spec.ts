@@ -24,6 +24,8 @@ const record: RelationshipRecord = {
   evidence: [1],
   reason: 'Check order',
   suggested: true,
+  sourceStatus: 'open',
+  targetStatus: 'open',
   pending: false,
   owner: true,
 };
@@ -33,6 +35,8 @@ it.each([
   { change: { suggested: false }, accept: false, allowed: false },
   { change: { pending: true }, accept: true, allowed: false },
   { change: { pending: true }, accept: false, allowed: true },
+  { change: { sourceStatus: 'cancelled' }, accept: true, allowed: false },
+  { change: { sourceStatus: 'cancelled' }, accept: false, allowed: true },
   { change: {}, accept: true, allowed: true },
 ])(
   'checks review rights independently of the linked items %o',

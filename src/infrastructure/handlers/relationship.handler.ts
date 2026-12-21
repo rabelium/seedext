@@ -27,7 +27,7 @@ export class RelationshipHandler {
     WITH visible AS (${RelationshipHandler.scope}), permitted AS (
       SELECT r.*, a.title AS source_title, a.started_at AS source_time,
         b.title AS target_title, b.started_at AS target_time, a.owner_id=$2 AS owner,
-        r.suggested OR (r.pending AND NOT EXISTS (
+        r.cancelled OR r.suggested OR (r.pending AND NOT EXISTS (
           SELECT 1 FROM relation_reviews WHERE relation_id=r.id
         )) AS reviewable
       FROM current_relations r
@@ -78,6 +78,7 @@ export class RelationshipHandler {
       `
     ${RelationshipHandler.permitted}, links AS (
       SELECT r.id,r.kind,r.evidence,r.reason,r.pending,r.reviewable AS suggested,r.owner,
+        r.source_status AS "sourceStatus",r.target_status AS "targetStatus",
         jsonb_build_object('meetingId',r.source_meeting_id,'title',r.source_title,'startedAt',r.source_time,
           'itemId',s.id,'type',s.type,'summary',coalesce(r.observation,s.fields->>'summary')) AS source,
         jsonb_build_object('meetingId',r.target_meeting_id,'title',r.target_title,'startedAt',r.target_time,
@@ -100,23 +101,36 @@ export class RelationshipHandler {
   async review(
     input: MeetingRequest & { relationId: string; accept: boolean },
   ): Promise<boolean> {
-    const result = await this.db.query<{ id: string }[]>(
-      `
-    ${RelationshipHandler.permitted}, saved AS (
-      INSERT INTO relation_reviews(relation_id,actor_id,accepted)
-      SELECT r.id,$2,$5 FROM permitted r
-      WHERE r.id=$4 AND r.source_meeting_id=$3 AND r.owner AND r.reviewable
-        AND (NOT $5 OR NOT r.pending)
-      ON CONFLICT DO NOTHING RETURNING relation_id AS id
-    ) SELECT id FROM saved`,
-      [
-        input.organizationId,
-        input.userId,
-        input.meetingId,
-        input.relationId,
-        input.accept,
-      ],
-    );
-    return result.length === 1;
+    const params = [
+      input.organizationId,
+      input.userId,
+      input.meetingId,
+      input.relationId,
+    ];
+    return this.db.transaction(async (db) => {
+      // Serialize competing reviews and completion of the dependent action.
+      // Re-evaluate the link and grants after acquiring the target lock.
+      const locked = await db.query<{ id: string }[]>(
+        `
+        ${RelationshipHandler.permitted}
+        SELECT t.id FROM permitted r JOIN items t ON t.id=r.target_id
+        WHERE r.id=$4 AND r.source_meeting_id=$3 AND r.owner AND r.reviewable
+        FOR UPDATE OF t`,
+        params,
+      );
+      if (!locked.length) return false;
+      const result = await db.query<{ id: string }[]>(
+        `
+        ${RelationshipHandler.permitted}, saved AS (
+          INSERT INTO relation_reviews(relation_id,actor_id,accepted)
+          SELECT r.id,$2,$5 FROM permitted r
+          WHERE r.id=$4 AND r.source_meeting_id=$3 AND r.owner AND r.reviewable
+            AND (NOT $5 OR NOT (r.pending OR r.cancelled))
+          ON CONFLICT DO NOTHING RETURNING relation_id AS id
+        ) SELECT id FROM saved`,
+        [...params, input.accept],
+      );
+      return result.length === 1;
+    });
   }
 }

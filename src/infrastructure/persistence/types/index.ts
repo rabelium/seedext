@@ -10,3 +10,5 @@ export type { ItemRequest } from './item-request.interface';
 export type { ItemRow } from './item-row.interface';
 export type { ItemWrite } from './item-write.type';
 export type { ItemAccess } from './item-access.type';
+export type { ActionWork } from './action-work.interface';
+export type { ActionStatusRequest } from './action-status-request.interface';

@@ -6,10 +6,10 @@ export function ItemHistory({ item }: { item: Item }) {
   if (!item.history?.length) return null;
   return (
     <ol
-      aria-label="Correction history"
+      aria-label="Item history"
       className="mt-3 divide-y rounded-xl border bg-muted/20 px-4 text-sm"
     >
-      {item.history.map(({ actor, at, before, after }) => (
+      {item.history.map(({ actor, at, before, after, transition }) => (
         <li key={at} className="space-y-2 py-3">
           <p className="font-medium">
             {actor}{' '}
@@ -20,6 +20,20 @@ export function ItemHistory({ item }: { item: Item }) {
               {new Date(at).toLocaleString()}
             </time>
           </p>
+          {transition && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Work status
+              </p>
+              <span className="capitalize">{transition.from}</span> →{' '}
+              <span className="capitalize">{transition.to}</span>
+              {transition.override && (
+                <p className="text-xs text-muted-foreground">
+                  Completed with open prerequisites
+                </p>
+              )}
+            </div>
+          )}
           {(
             Object.keys(
               ItemDraftHelper.changes(before, after),

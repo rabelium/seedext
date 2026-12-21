@@ -1,3 +1,5 @@
+import type { ActionWork } from '../../persistence';
+
 export interface RelationshipRow {
   id: string;
   kind: 'BLOCKS' | 'RESULTS_FROM' | 'SUPERSEDES' | 'UPDATES';
@@ -19,6 +21,8 @@ export interface RelationshipRow {
   };
   evidence: number[];
   reason: string | null;
+  sourceStatus: ActionWork['status'] | null;
+  targetStatus: ActionWork['status'] | null;
   pending: boolean;
   suggested: boolean;
   owner: boolean;

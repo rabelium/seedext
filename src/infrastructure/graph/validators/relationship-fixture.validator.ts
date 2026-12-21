@@ -8,6 +8,7 @@ export const relationshipFixtureValidator = z.array(
     targetMeeting: z.string(),
     target: z.int().positive(),
     evidence: z.array(z.int().positive()).min(1),
+    proposal: z.enum(['completed', 'cancelled']).optional(),
     observation: z.string().min(1).optional(),
     reason: z.string().min(1).optional(),
   }),

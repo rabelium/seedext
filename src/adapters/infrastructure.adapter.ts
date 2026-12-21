@@ -5,6 +5,7 @@ import type {
   RelationshipRecord,
   ReviewRequest,
   ItemPort,
+  ActionStatusRequest,
   ItemRequest,
   ItemRecord,
   ItemChange,
@@ -45,6 +46,7 @@ export class InfrastructureAdapter
       >;
       'store.items.shared.v1': RequestMessage<ItemPort['listSharedItems']>;
       'store.items.get.v1': RequestMessage<ItemPort['getItem']>;
+      'store.items.status.v1': RequestMessage<ItemPort['changeActionStatus']>;
       'store.items.correct.v1': RequestMessage<ItemPort['correctItem']>;
       'store.items.share.v1': RequestMessage<ItemPort['shareItem']>;
       'store.extraction.get.v1': RequestMessage<
@@ -83,6 +85,12 @@ export class InfrastructureAdapter
 
   getItem(input: ItemRequest): Promise<ItemRecord | null> {
     return this.bus.execute('store.items.get.v1', input);
+  }
+
+  changeActionStatus(
+    input: ActionStatusRequest,
+  ): Promise<ItemChange['status']> {
+    return this.bus.execute('store.items.status.v1', input);
   }
 
   correctItem(

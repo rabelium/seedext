@@ -15,6 +15,7 @@ export function SharedItems() {
     queryFn: ({ signal }) => WorkspaceHelper.get<Item[]>(path, signal),
     enabled: !!userId,
     retry: false,
+    refetchInterval: ({ state }) => (state.data?.length ? 10000 : false),
     gcTime: 0,
   });
   if (query.isError)

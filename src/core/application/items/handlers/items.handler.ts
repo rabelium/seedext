@@ -3,6 +3,7 @@ import { CommandHandler, QueryHandler } from '@rabelium/cqrs';
 import {
   GetItemUseCase,
   ListSharedItemsUseCase,
+  ChangeActionStatusUseCase,
   CorrectItemUseCase,
   ShareItemUseCase,
   type ItemRequest,
@@ -10,7 +11,7 @@ import {
   type ViewerQuery,
 } from '@seedext/domain';
 import { itemMapper, itemChangeMapper } from '../mappers';
-import { correctionValidator } from '../validators';
+import { correctionValidator, actionStatusValidator } from '../validators';
 import type { ItemResponse, ItemChangeResponse } from '../types';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class ItemsHandler {
   constructor(
     private readonly listShared: ListSharedItemsUseCase,
     private readonly getItem: GetItemUseCase,
+    private readonly changeStatus: ChangeActionStatusUseCase,
     private readonly correctItem: CorrectItemUseCase,
     private readonly shareItem: ShareItemUseCase,
   ) {}
@@ -32,6 +34,21 @@ export class ItemsHandler {
   async get(input: ItemRequest): Promise<ItemResponse | null> {
     const item = await this.getItem.execute(input);
     return itemMapper.nullable().parse(item);
+  }
+
+  @CommandHandler('items.status.v1')
+  async status({
+    target,
+    change,
+  }: {
+    target: ItemRequest;
+    change: unknown;
+  }): Promise<ItemChangeResponse> {
+    const parsed = actionStatusValidator.safeParse(change);
+    if (!parsed.success) return 'invalid';
+    return itemChangeMapper.parse(
+      await this.changeStatus.execute({ ...target, ...parsed.data }),
+    );
   }
 
   @CommandHandler('items.correct.v1')

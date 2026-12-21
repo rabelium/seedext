@@ -1,1 +1,1 @@
-export type ItemChange = 'ok' | 'invalid' | 'missing' | 'conflict';
+export type ItemChange = 'ok' | 'blocked' | 'invalid' | 'missing' | 'conflict';

@@ -1,4 +1,14 @@
+import type { QueryClient } from '@tanstack/react-query';
+
 export class WorkspaceHelper {
+  static async refreshItems(cache: QueryClient): Promise<void> {
+    await Promise.all(
+      ['extraction', 'shared-items', 'relationships'].map((key) =>
+        cache.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
+  }
+
   private static readonly base = '/api/organizations';
 
   static meetingPath(meetingsPath: string, meetingId: string): string {

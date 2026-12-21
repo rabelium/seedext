@@ -38,6 +38,15 @@ export class ItemsController {
     return item;
   }
 
+  @Patch(':itemId/status')
+  @HttpCode(204)
+  async status(
+    @Param() target: ItemRequest,
+    @Body() change: unknown,
+  ): Promise<void> {
+    this.check(await this.bus.execute('items.status.v1', { target, change }));
+  }
+
   @Patch(':itemId')
   @HttpCode(204)
   async correct(
@@ -70,6 +79,8 @@ export class ItemsController {
   private check(status: ItemChange): void {
     if (status === 'missing') throw new NotFoundException();
     if (status === 'invalid') throw new BadRequestException();
+    if (status === 'blocked')
+      throw new ConflictException('Open prerequisites require confirmation');
     if (status === 'conflict') throw new ConflictException();
   }
 }

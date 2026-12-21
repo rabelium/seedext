@@ -48,7 +48,7 @@ export function RelationshipPanel({
       );
       if (!response.ok) throw new Error('Review unavailable');
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['relationships'] }),
+    onSettled: () => WorkspaceHelper.refreshItems(client),
     retry: false,
   });
   return (

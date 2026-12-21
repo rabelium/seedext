@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { actionWorkValidator } from './action-work.validator';
+import { workStatusValidator } from './work-status.validator';
 import { userValidator } from '../../directory';
 import { itemFieldsValidator } from './item-fields.validator';
 
@@ -7,6 +9,7 @@ export const itemValidator = z.object({
     ...itemFieldsValidator.shape,
     id: z.string().min(1),
     type: z.enum(['decision', 'action']),
+    work: actionWorkValidator.nullable(),
     version: z.int().positive(),
     canEdit: z.boolean(),
     canShare: z.boolean(),
@@ -16,6 +19,13 @@ export const itemValidator = z.object({
     history: z
       .array(
         z.object({
+          transition: z
+            .object({
+              from: workStatusValidator,
+              to: workStatusValidator,
+              override: z.boolean(),
+            })
+            .optional(),
           actor: z.string(),
           at: z.string(),
           before: itemFieldsValidator,

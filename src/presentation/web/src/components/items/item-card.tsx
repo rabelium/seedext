@@ -14,6 +14,7 @@ import {
 import { ItemDraftHelper, WorkspaceHelper } from '@/helpers';
 import { Button, IconButton, type IdentityOption } from '@/components/ui';
 import { RelationshipList } from '@/components/relationships';
+import { ActionStatus } from './action-status';
 import { ItemContext } from './item-context';
 import { ItemEditor } from './item-editor';
 import { ItemHistory } from './item-history';
@@ -76,11 +77,7 @@ export function ItemCard({
     },
     onSettled: async (_message, error) => {
       if (error instanceof TypeError) return;
-      await Promise.all(
-        ['extraction', 'shared-items', 'relationships'].map((key) =>
-          cache.invalidateQueries({ queryKey: [key] }),
-        ),
-      );
+      await WorkspaceHelper.refreshItems(cache);
     },
     retry: false,
   });
@@ -128,7 +125,7 @@ export function ItemCard({
             </span>
           )}
           {item.version > 1 && (
-            <span className="font-normal text-muted-foreground">Edited</span>
+            <span className="font-normal text-muted-foreground">Updated</span>
           )}
         </div>
         <div className="flex items-center gap-1">
@@ -136,7 +133,7 @@ export function ItemCard({
             <IconButton
               icon={History}
               size="icon-sm"
-              title="Correction history"
+              title="Item history"
               aria-expanded={mode === 'history'}
               onClick={() => open(mode === 'history' ? undefined : 'history')}
             />
@@ -164,6 +161,9 @@ export function ItemCard({
       <h3 id={title} className="leading-snug font-medium wrap-anywhere">
         {item.summary}
       </h3>
+      {action && item.work && item.review === 'confirmed' && (
+        <ActionStatus item={item} work={item.work} />
+      )}
       <dl className="grid gap-1.5 text-sm wrap-anywhere text-muted-foreground empty:hidden">
         {!!item.assignees.length && (
           <div className="flex gap-2">

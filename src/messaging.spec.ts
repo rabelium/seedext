@@ -44,6 +44,7 @@ it('keeps API messages aligned with the application handlers’ inputs and mappe
     'relationships.review.v1': RequestMessage<RelationshipsHandler['review']>;
     'items.shared.v1': RequestMessage<ItemsHandler['shared']>;
     'items.get.v1': RequestMessage<ItemsHandler['get']>;
+    'items.status.v1': RequestMessage<ItemsHandler['status']>;
     'items.correct.v1': RequestMessage<ItemsHandler['correct']>;
     'items.share.v1': RequestMessage<ItemsHandler['share']>;
     'extraction.get.v1': RequestMessage<ExtractionHandler['get']>;
@@ -63,6 +64,7 @@ it('keeps domain ports aligned with persistence handlers', () => {
     reviewRelationship: RelationshipHandler['review'];
     listSharedItems: ItemHandler['shared'];
     getItem: ItemHandler['get'];
+    changeActionStatus: ItemHandler['status'];
     correctItem: ItemHandler['correct'];
     shareItem: ItemHandler['share'];
     getExtraction: WorkspaceQueryHandler['extraction'];
@@ -235,6 +237,7 @@ it('maps extracted records through the same domain items as individual reads', a
   const record = {
     id: 'item',
     type: 'decision' as const,
+    work: null,
     summary: 'Publish the report',
     assignees: [],
     timing: null,

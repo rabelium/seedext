@@ -12,6 +12,9 @@ export const relationshipValidator = z.object({
     target: endpointValidator,
     evidence: z.array(z.int().positive()).min(1),
   }),
+  dependency: z
+    .enum(['waiting', 'satisfied', 'inactive', 'cancelled'])
+    .nullable(),
   reason: z.string().nullable(),
   canAccept: z.boolean(),
   canDismiss: z.boolean(),

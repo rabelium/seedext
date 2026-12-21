@@ -1,1 +1,1 @@
-export type ItemWrite = 'ok' | 'invalid' | 'conflict' | 'missing';
+export type ItemWrite = 'ok' | 'blocked' | 'invalid' | 'conflict' | 'missing';

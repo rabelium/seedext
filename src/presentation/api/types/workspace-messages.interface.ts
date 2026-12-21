@@ -16,6 +16,10 @@ export interface WorkspaceMessages {
   'relationships.review.v1': Message<ReviewRequest, boolean>;
   'items.shared.v1': Message<Omit<ItemRequest, 'itemId'>, Item[]>;
   'items.get.v1': Message<ItemRequest, Item | null>;
+  'items.status.v1': Message<
+    { target: ItemRequest; change: unknown },
+    ItemChange
+  >;
   'items.correct.v1': Message<
     { target: ItemRequest; patch: unknown },
     ItemChange

@@ -22,6 +22,7 @@ it('omits private context and management fields from a shared editor response', 
     itemMapper.parse({
       data: {
         ...shared,
+        work: null,
         evidence: null,
         reviewReason: 'private',
         meetingId: 'm-005',
@@ -41,4 +42,36 @@ it.each([
   { version: 1, evidence: [1] },
 ])('rejects invalid corrections %o', (patch) => {
   expect(correctionValidator.safeParse(patch).success).toBe(false);
+});
+
+it('shows shared completion rights without exposing meeting-only dependencies or reports', () => {
+  const work = {
+    status: 'open',
+    changedAt: null,
+    canComplete: true,
+    canCancel: false,
+    blockers: [{ id: 'hidden', version: 1, summary: 'Private' }],
+    proposal: { status: 'completed', summary: 'Private report' },
+  };
+  const shared = itemMapper.parse({
+    data: {
+      id: 'i',
+      type: 'action',
+      version: 1,
+      summary: 'Send report',
+      assignees: ['Alex'],
+      condition: null,
+      timing: null,
+      review: 'confirmed',
+      reviewReason: null,
+      canEdit: true,
+      canShare: true,
+      canReview: false,
+      work,
+      evidence: null,
+      history: null,
+      recipients: [],
+    },
+  });
+  expect(shared.work).toEqual({ ...work, blockers: [], proposal: null });
 });

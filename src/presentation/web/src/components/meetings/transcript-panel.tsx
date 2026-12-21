@@ -51,7 +51,9 @@ export function TranscriptPanel({
       !state.error &&
       (state.data?.status === 'processing' || state.data?.status === 'queued')
         ? 1000
-        : false,
+        : state.data?.status === 'completed'
+          ? 10000
+          : false,
     gcTime: 0,
     retry: false,
   });

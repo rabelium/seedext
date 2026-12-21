@@ -300,6 +300,171 @@ test(
 );
 
 test(
+  'manages shared work, prerequisite overrides and cancellation without changing deadlines',
+  { timeout: 60000 },
+  async () => {
+    const base =
+      'http://' +
+      (await compose('port', 'app', '3000')) +
+      '/api/organizations/org-tilleul/users/';
+    const get = async (path) => {
+      const response = await fetch(base + path);
+      assert.equal(response.status, 200, path);
+      return response.json();
+    };
+    const read = (id, user = 'u-102') => get(user + '/items/' + id);
+    const write = async (path, body) =>
+      (
+        await fetch(base + path, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      ).status;
+    const change = (user, item, status, override = []) =>
+      write(user + '/items/' + item.id + '/status', {
+        version: item.version,
+        status,
+        override,
+      });
+    const links = () => get('u-102/meetings/m-002/relationships');
+    const dependency = async () =>
+      (await links()).find((r) => r.kind === 'BLOCKS');
+    const link = await vi.waitFor(
+      async () => {
+        const dep = await dependency();
+        assert.equal(dep?.dependency, 'waiting');
+        return dep;
+      },
+      { interval: 400, timeout: 30000 },
+    );
+    const first = await read(link.source.itemId);
+    const second = await read(link.target.itemId, 'u-103');
+    const override = [{ id: first.id, version: first.version }];
+    assert.equal(first.work.status, 'open');
+    assert.equal(second.work.canComplete, true);
+    assert.equal(second.work.canCancel, false);
+    assert.equal(second.work.blockers[0].id, first.id);
+    assert.equal(await change('u-104', second, 'completed'), 404);
+    assert.equal(await change('u-103', second, 'cancelled'), 404);
+    assert.equal(await change('u-103', second, 'completed'), 409);
+    assert.equal(await change('u-103', second, 'completed', true), 400);
+    assert.equal((await read(second.id)).history.length, 0);
+    assert.equal(await change('u-103', second, 'completed', override), 204);
+    const done = await read(second.id);
+    assert.equal(done.work.status, 'completed');
+    assert.equal(
+      done.work.changedAt,
+      (await read(second.id, 'u-103')).work.changedAt,
+    );
+    assert.equal(done.timing, second.timing);
+    assert.equal(done.history.length, 1);
+    assert.equal(done.history[0].actor, 'Inès Benali');
+    assert.equal(done.history[0].at, done.work.changedAt);
+    assert.deepEqual(done.history[0].transition, {
+      from: 'open',
+      to: 'completed',
+      override: true,
+    });
+    assert.equal((await read(first.id)).work.status, 'open');
+    assert.equal(await change('u-103', second, 'open'), 409);
+    assert.equal(await change('u-103', done, 'open'), 204);
+    assert.equal(await change('u-102', first, 'completed'), 204);
+    assert.equal((await dependency()).dependency, 'satisfied');
+    const waiting = await read(second.id);
+    assert.equal(waiting.work.status, 'open');
+    assert.deepEqual(waiting.work.blockers, []);
+    assert.equal(await change('u-102', await read(first.id), 'open'), 204);
+    assert.equal((await dependency()).dependency, 'waiting');
+    assert.equal(await change('u-103', waiting, 'completed', override), 409);
+    assert.equal(await change('u-102', await read(first.id), 'cancelled'), 204);
+    const paused = await dependency();
+    assert.equal(paused.dependency, 'cancelled');
+    assert.equal(paused.canDismiss, true);
+    assert.equal(paused.canAccept, false);
+    assert.deepEqual((await read(second.id)).work.blockers, []);
+    assert.equal((await read(second.id)).timing, second.timing);
+    assert.equal(await change('u-102', await read(first.id), 'open'), 204);
+    assert.equal((await dependency()).dependency, 'waiting');
+    const grant = base + 'u-102/items/' + second.id + '/shares/u-105';
+    assert.equal((await fetch(grant, { method: 'PUT' })).status, 204);
+    const shared = await read(second.id, 'u-105');
+    assert.deepEqual(shared.work.blockers, []);
+    assert.equal(shared.work.proposal, null);
+    assert.equal(await change('u-105', shared, 'completed'), 404);
+    assert.equal((await fetch(grant, { method: 'DELETE' })).status, 204);
+    assert.equal(await change('u-102', await read(first.id), 'completed'), 204);
+    assert.equal(
+      await write('u-102/items/' + second.id, {
+        version: waiting.version,
+        assignees: ['Inès Benali', 'Théo Marchand'],
+      }),
+      204,
+    );
+    const joint = await read(second.id, 'u-104');
+    assert.equal(joint.work.canComplete, true);
+    const results = await Promise.all(
+      ['u-103', 'u-104'].map((user) => change(user, joint, 'completed')),
+    );
+    assert.deepEqual(
+      results.sort((a, b) => a - b),
+      [204, 409],
+    );
+    const complete = await read(second.id);
+    assert.equal(complete.history[0].transition.override, false);
+    assert.equal(
+      complete.work.changedAt,
+      (await read(second.id, 'u-104')).work.changedAt,
+    );
+    assert.equal(await change('u-102', complete, 'open'), 204);
+    assert.equal(await change('u-102', await read(first.id), 'open'), 204);
+    const original = await get('u-103/meetings/m-001/extraction');
+    const questionnaire = original.items[3];
+    assert.equal(questionnaire.work.status, 'open');
+    assert.equal(questionnaire.work.proposal.status, 'completed');
+    assert.equal(await change('u-103', questionnaire, 'completed'), 204);
+    assert(!Object.hasOwn(original.items[0], 'work'));
+    assert.equal(await change('u-102', original.items[0], 'completed'), 404);
+
+    // A cross-meeting dependency is private before the grant and after revocation,
+    // including the override recorded while both meetings were visible.
+    const target = await sql(`INSERT INTO item_relations(
+      organization_id,source_meeting_id,source_id,target_id,kind,evidence
+    ) SELECT s.organization_id,s.meeting_id,s.id,t.id,'BLOCKS',ARRAY[1]
+      FROM items s,items t WHERE s.meeting_id='m-006' AND s.position=1
+        AND t.meeting_id='m-002' AND t.position=2 RETURNING target_id`);
+    assert.deepEqual((await read(target)).work.blockers, []);
+    await sql(
+      "INSERT INTO meeting_shares(organization_id,meeting_id,user_id) VALUES('org-tilleul','m-006','u-102')",
+    );
+    try {
+      const visible = await read(target);
+      assert.equal(visible.work.blockers.length, 1);
+      const acknowledged = visible.work.blockers.map(({ id, version }) => ({
+        id,
+        version,
+      }));
+      assert.equal(
+        await change('u-102', visible, 'completed', acknowledged),
+        204,
+      );
+      assert.equal((await read(target)).history[0].transition.override, true);
+    } finally {
+      await sql(
+        "DELETE FROM meeting_shares WHERE user_id='u-102' AND meeting_id='m-006'",
+      );
+    }
+    const hidden = await read(target);
+    assert.equal(hidden.history[0].transition.override, false);
+    assert.equal(await change('u-102', hidden, 'open'), 204);
+    assert.deepEqual((await read(target)).work.blockers, []);
+    await sql(
+      "DELETE FROM item_relations WHERE source_meeting_id='m-006' AND kind='BLOCKS' AND target_id IN (SELECT id FROM items WHERE meeting_id='m-002' AND position=2)",
+    );
+  },
+);
+
+test(
   'projects evidence, gates both endpoints and reviews suggestions independently',
   { timeout: 60000 },
   async () => {
@@ -455,7 +620,10 @@ test(
         await fetch(item, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ version: 1, review: 'pending' }),
+          body: JSON.stringify({
+            version: (await read(item)).version,
+            review: 'pending',
+          }),
         })
       ).status,
       204,
@@ -549,6 +717,30 @@ test(
     assert.equal(projected.id, suggestion.id);
     assert.equal(projected.reason, null);
     assert.equal(projected.canDismiss, false);
+
+    // Cancelling an accepted prerequisite opens review again. A later
+    // restoration must respect the explicit dismissal and retain both reviews.
+    const change = (version, status) =>
+      fetch(base + '/items/' + suggestion.source.itemId + '/status', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version, status }),
+      });
+    assert.equal((await change(2, 'cancelled')).status, 204);
+    const cancelled = await read();
+    assert.equal(cancelled.dependency, 'cancelled');
+    assert.equal(cancelled.canDismiss, true);
+    assert.equal(cancelled.canAccept, false);
+    assert.equal(
+      (await fetch(url + '/' + suggestion.id, { method: 'DELETE' })).status,
+      204,
+    );
+    assert.equal((await change(3, 'open')).status, 204);
+    assert.deepEqual(await (await fetch(url)).json(), []);
+    assert.equal(
+      await sql("SELECT count(*) FROM relation_reviews WHERE actor_id='u-212'"),
+      '2',
+    );
   },
 );
 
@@ -771,7 +963,7 @@ test(
   'Compose migrates and seeds on startup without overwriting changes on restart',
   { timeout: 60_000 },
   async () => {
-    assert.equal(await sql('SELECT count(*) FROM migrations'), '5');
+    assert.equal(await sql('SELECT count(*) FROM migrations'), '6');
     assert.equal(
       await sql(`
     SELECT (SELECT count(*) FROM organizations), (SELECT count(*) FROM users),
@@ -800,6 +992,7 @@ test(
       /foreign key constraint/,
     );
 
+    await db('revert');
     await db('revert');
     await db('revert');
     // Revert extraction first, then simulate an installation without external sharing.
@@ -872,6 +1065,7 @@ test(
     assert.match(await compose('logs', 'app'), /Inserted 0 of 12/);
     assert.match(await db('seed'), /Inserted 0 of 12/);
     assert.equal(await sql(recipients), '');
+    await db('revert');
     await db('revert');
     await db('revert');
     await db('revert');
