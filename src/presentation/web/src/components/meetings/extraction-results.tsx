@@ -20,14 +20,14 @@ export function ExtractionResults({
   open,
   query,
   type,
-  onEvidence,
+  initialItemId,
 }: {
   meeting: MeetingSummary;
   meetingsPath: string;
   open: (target: Destination, originItem?: string) => void;
   query: UseQueryResult<Extraction>;
   type: Item['type'];
-  onEvidence: (position: number) => void;
+  initialItemId?: string;
 }) {
   const client = useQueryClient();
   const meetingPath = WorkspaceHelper.meetingPath(meetingsPath, meeting.id);
@@ -172,11 +172,14 @@ export function ExtractionResults({
         meetingsPath={meetingsPath}
         actions={type === 'action'}
         open={open}
+        initialItemId={initialItemId}
       >
         {items.length ? (
           <ItemList
             items={items}
-            onEvidence={onEvidence}
+            onEvidence={(turn, itemId) =>
+              open({ id: meeting.id, view: 'transcript', turn }, itemId)
+            }
             transcriptPath={meetingPath + '/transcript'}
             ownerName={meeting.ownerName}
           />

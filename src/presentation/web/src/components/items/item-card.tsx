@@ -33,7 +33,7 @@ export function ItemCard({
   ownerName,
 }: {
   item: Item;
-  onEvidence?: (position: number) => void;
+  onEvidence?: (position: number, itemId: string) => void;
   transcriptPath?: string;
   ownerName?: string;
 }) {
@@ -112,7 +112,7 @@ export function ItemCard({
       tabIndex={onEvidence ? -1 : undefined}
       aria-labelledby={title}
       className={cn(
-        'relative space-y-3 px-4 py-5 outline-hidden motion-safe:transition-colors sm:px-5',
+        'relative scroll-mt-24 space-y-3 px-4 py-5 outline-hidden motion-safe:transition-colors sm:px-5',
         'focus:before:absolute focus:before:inset-y-4 focus:before:left-0 focus:before:w-1 focus:before:rounded-r-full',
         action
           ? 'focus:bg-primary/5 focus:before:bg-primary dark:focus:bg-secondary-foreground/10 dark:focus:before:bg-secondary-foreground'
@@ -225,7 +225,7 @@ export function ItemCard({
               variant="secondary"
               size="xs"
               title={'View transcript turn ' + position}
-              onClick={() => onEvidence(position)}
+              onClick={() => onEvidence(position, item.id)}
             >
               #{position}
             </Button>

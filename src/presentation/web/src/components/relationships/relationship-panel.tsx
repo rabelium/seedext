@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { WorkspaceHelper } from '@/helpers';
 import type { Destination } from './destination.type';
@@ -12,12 +12,14 @@ export function RelationshipPanel({
   meetingsPath,
   open,
   actions,
+  initialItemId,
   children,
 }: {
   meetingId: string;
   meetingsPath: string;
   open: (target: Destination, originItem?: string) => void;
   actions: boolean;
+  initialItemId?: string;
   children: ReactNode;
 }) {
   const client = useQueryClient();
@@ -31,6 +33,15 @@ export function RelationshipPanel({
     gcTime: 0,
     retry: false,
   });
+  // Timelines change the height of preceding cards. Position once after the
+  // first lookup settles, without moving the reader on subsequent refreshes.
+  useLayoutEffect(() => {
+    if (!initialItemId || links.isPending) return;
+    const target = document.getElementById('meeting-item-' + initialItemId);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
+  }, [initialItemId, links.isPending]);
+
   const change = useMutation({
     mutationFn: async ({
       link,

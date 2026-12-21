@@ -5,7 +5,6 @@ import type { Destination } from '@/components/relationships';
 import { Button, IconButton, Tabs } from '@/components/ui';
 import { WorkspaceHelper } from '@/helpers';
 import type { Extraction } from './extraction.type';
-import type { MeetingView } from './meeting-view.type';
 import { meetingViews } from './meeting-views';
 import { ExtractionResults } from './extraction-results';
 import type { MeetingSummary } from './meeting-summary.type';
@@ -27,8 +26,8 @@ export function TranscriptPanel({
   onDismiss: () => void;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
-  const [view, setView] = useState<MeetingView>(initial.view);
-  const [evidence, setEvidence] = useState(initial.turn);
+  const [destination, setDestination] = useState(initial);
+  const { view, turn: evidence, itemId } = destination;
   const citedTurn = useRef<HTMLLIElement>(null);
   const base = WorkspaceHelper.meetingPath(meetingsPath, meeting.id);
   const path = base + '/transcript';
@@ -74,14 +73,6 @@ export function TranscriptPanel({
     dialog.showModal();
     return () => dialog.close();
   }, []);
-
-  const loaded = !!items;
-  useLayoutEffect(() => {
-    if (!initial.itemId || !loaded || view !== initial.view) return;
-    const target = document.getElementById('meeting-item-' + initial.itemId);
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'center' });
-  }, [initial, loaded, view]);
 
   const turns = transcript.data;
   useLayoutEffect(() => {
@@ -129,10 +120,7 @@ export function TranscriptPanel({
           tabs={tabs}
           value={view}
           className="mx-4 sm:mx-8"
-          onChange={(next) => {
-            setEvidence(undefined);
-            setView(next);
-          }}
+          onChange={(next) => setDestination({ id: meeting.id, view: next })}
         >
           {view !== 'transcript' ? (
             <ExtractionResults
@@ -140,13 +128,10 @@ export function TranscriptPanel({
               type={view}
               meeting={meeting}
               meetingsPath={meetingsPath}
-              open={(target, itemId) =>
-                onOpen(target, { id: meeting.id, view, itemId })
+              open={(target, originItem) =>
+                onOpen(target, { id: meeting.id, view, itemId: originItem })
               }
-              onEvidence={(position) => {
-                setEvidence(position);
-                setView('transcript');
-              }}
+              initialItemId={itemId}
             />
           ) : transcript.isError ? (
             <div
