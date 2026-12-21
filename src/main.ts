@@ -4,6 +4,8 @@ import { NestFactory } from '@nestjs/core';
 import { ApiModule } from '@seedext/api';
 import {
   CodexWorkerModule,
+  EvaluationModule,
+  EvaluationService,
   PersistenceModule,
   PersistenceService,
 } from '@seedext/infrastructure';
@@ -15,6 +17,24 @@ async function main(): Promise<void> {
   // The CQRS module takes a synchronous transport, so load .env first.
   const configModule = await ConfigModule.forRoot();
   const command = process.argv[2];
+  if (command === 'evaluate') {
+    const context = await NestFactory.createApplicationContext(
+      EvaluationModule,
+      {
+        abortOnError: false,
+        logger: false,
+      },
+    );
+    try {
+      const report = await context.get(EvaluationService).evaluate();
+      console.log(JSON.stringify(report, null, 2));
+      if (process.argv.includes('--strict') && !report.passed)
+        process.exitCode = 1;
+    } finally {
+      await context.close();
+    }
+    return;
+  }
   if (command === 'dev:codex') {
     const context = await NestFactory.createApplicationContext(
       CodexWorkerModule,

@@ -7,3 +7,4 @@ export type {
 } from './persistence';
 export type { RelationshipHandler } from './handlers';
 export { CodexWorkerModule } from './codex-worker.module';
+export { EvaluationModule, EvaluationService } from './evaluation';

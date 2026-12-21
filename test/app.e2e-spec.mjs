@@ -323,6 +323,12 @@ test(
     await sql(
       "UPDATE extraction_runs SET relationship_status='failed' WHERE meeting_id='m-003'",
     );
+    const evaluate = () =>
+      compose('exec', '-T', 'app', 'node', 'dist/main.js', 'evaluate');
+    await assert.rejects(
+      evaluate(),
+      /Incomplete extraction or relationships for m-003/,
+    );
     const partial = await read(owner);
     assert.equal(partial.status, 'completed');
     assert.equal(partial.relationshipStatus, 'failed');
@@ -350,6 +356,20 @@ test(
       await sql(`SELECT attempt,relationship_attempt,status,relationship_status,
       jsonb_array_length(result->'items')>0 FROM extraction_runs WHERE meeting_id='m-005'`),
       '1|1|completed|completed|t',
+    );
+    const report = JSON.parse(await evaluate());
+    assert.equal(report.passed, false);
+    assert.equal(report.meetings, 12);
+    assert.equal(report.items, 108);
+    assert.equal(report.checks.citations.failures.length, 0);
+    assert.equal(report.usage.unsuccessfulTokens, 150);
+    assert.equal(
+      report.usage.total,
+      Number(
+        await sql(
+          'SELECT sum(input_tokens + output_tokens) FROM extraction_attempts',
+        ),
+      ),
     );
     // Simulate a process killed mid-run, then confirm only the abandoned job is reclaimed.
     await sql(`
