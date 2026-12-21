@@ -5,6 +5,9 @@ export interface MeetingRecord {
   organizationName: string;
   ownerId: string;
   ownerName: string;
+  actionCount: number;
+  decisionCount: number;
+  isExtracting: boolean;
   startedAt: string;
   durationMinutes: number;
   isParticipant: boolean;

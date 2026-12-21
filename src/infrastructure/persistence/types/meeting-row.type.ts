@@ -6,6 +6,9 @@ export type MeetingRow<TDate = Date> = Pick<
 > & {
   organizationName: string;
   ownerName: string;
+  actionCount: number;
+  decisionCount: number;
+  isExtracting: boolean;
   startedAt: TDate;
   isParticipant: boolean;
   isShared: boolean;

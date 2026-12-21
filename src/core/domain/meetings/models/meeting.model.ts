@@ -8,6 +8,9 @@ export class Meeting {
     readonly owner: User,
     readonly startedAt: Date,
     readonly durationMinutes: number,
+    readonly actionCount: number,
+    readonly decisionCount: number,
+    readonly isExtracting: boolean,
     readonly access: 'owner' | 'participant' | 'shared',
   ) {
     if (owner.organizationId !== organization.id) {

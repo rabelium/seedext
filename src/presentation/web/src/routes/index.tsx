@@ -39,6 +39,8 @@ function MeetingsPage() {
     queryFn: ({ signal }) =>
       WorkspaceHelper.get<MeetingSummary[]>(meetingsPath, signal),
     enabled: !!organizationId && !!userId,
+    refetchInterval: ({ state }) =>
+      state.data?.some((meeting) => meeting.isExtracting) ? 2500 : false,
     gcTime: 0,
     retry: 1,
   });

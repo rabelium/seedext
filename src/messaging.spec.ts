@@ -79,6 +79,9 @@ const meeting = {
   ownerName: 'Owner',
   startedAt: '2026-10-19T09:00:00.000Z',
   durationMinutes: 4,
+  actionCount: 12,
+  decisionCount: 0,
+  isExtracting: false,
   isParticipant: false,
   isShared: true,
 };
@@ -159,6 +162,9 @@ it('resolves cross-organization sharing in the domain and returns only public me
       ownerName: meeting.ownerName,
       startedAt: meeting.startedAt,
       durationMinutes: meeting.durationMinutes,
+      actionCount: meeting.actionCount,
+      decisionCount: meeting.decisionCount,
+      isExtracting: meeting.isExtracting,
       access: 'shared',
     },
   ]);

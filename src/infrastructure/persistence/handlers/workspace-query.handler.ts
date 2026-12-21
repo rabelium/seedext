@@ -73,7 +73,20 @@ export class WorkspaceQueryHandler {
         'organization',
         'organization.id = meeting.organizationId',
       )
+      .leftJoin(ExtractionRun, 'run', 'run.meetingId = meeting.id')
       .select('meeting.id', 'id')
+      .addSelect(
+        "COALESCE(run.status IN ('queued', 'processing'), false)",
+        'isExtracting',
+      )
+      .addSelect(
+        "(SELECT count(*)::int FROM items WHERE meeting_id=meeting.id AND type='action' AND run.status='completed')",
+        'actionCount',
+      )
+      .addSelect(
+        "(SELECT count(*)::int FROM items WHERE meeting_id=meeting.id AND type='decision' AND run.status='completed')",
+        'decisionCount',
+      )
       .addSelect('meeting.organizationId', 'organizationId')
       .addSelect('organization.name', 'organizationName')
       .addSelect('meeting.title', 'title')

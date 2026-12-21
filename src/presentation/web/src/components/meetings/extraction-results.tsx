@@ -1,4 +1,8 @@
-import { useMutation, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { LoaderCircle, RefreshCw } from 'lucide-react';
 import { ItemList, type Item } from '@/components/items';
 import { Button } from '@/components/ui';
@@ -20,6 +24,7 @@ export function ExtractionResults({
   owner: boolean;
   onEvidence: (position: number) => void;
 }) {
+  const client = useQueryClient();
   const retry = useMutation({
     mutationFn: async () => {
       const response = await WorkspaceHelper.write(
@@ -29,7 +34,10 @@ export function ExtractionResults({
       if (!response.ok) throw new Error('Unable to retry');
     },
     onSettled: async () => {
-      await query.refetch();
+      await Promise.all([
+        query.refetch(),
+        client.invalidateQueries({ queryKey: ['meetings'] }),
+      ]);
     },
     retry: false,
   });

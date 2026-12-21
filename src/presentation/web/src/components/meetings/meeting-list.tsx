@@ -66,6 +66,11 @@ export function MeetingList({
         <tbody className="block divide-y lg:table-row-group">
           {meetings.map((meeting) => {
             const badge = access[meeting.access];
+            const counts = {
+              action: meeting.actionCount,
+              decision: meeting.decisionCount,
+              transcript: undefined,
+            };
             return (
               <tr
                 key={meeting.id}
@@ -124,7 +129,7 @@ export function MeetingList({
                   </span>
                 </td>
                 <td className="text-right whitespace-nowrap lg:pr-5 lg:pl-3 lg:text-center">
-                  <div className="inline-flex gap-1.5">
+                  <div className="inline-flex gap-2.5">
                     {meetingViews.map(({ value, label, icon: Icon }) => (
                       <IconButton
                         icon={Icon}
@@ -137,7 +142,15 @@ export function MeetingList({
                             : 'relative',
                         )}
                         title={'View ' + label.toLowerCase()}
-                        aria-label={label + ' for ' + meeting.title}
+                        badge={counts[value]}
+                        aria-label={
+                          label +
+                          ' for ' +
+                          meeting.title +
+                          (counts[value] === undefined
+                            ? ''
+                            : ' (' + counts[value] + ')')
+                        }
                         aria-haspopup="dialog"
                         onClick={() =>
                           setSelection({ id: meeting.id, view: value })

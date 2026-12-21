@@ -30,6 +30,9 @@ export class ListMeetingsUseCase {
         new User(row.ownerId, row.ownerName, row.organizationId),
         new Date(row.startedAt),
         row.durationMinutes,
+        row.actionCount,
+        row.decisionCount,
+        row.isExtracting,
         access,
       );
     });

@@ -116,7 +116,20 @@ test('the organization and viewer determine which meetings are visible', async (
                 ? 'participant'
                 : 'shared',
         }));
-      assert.deepEqual(await response.json(), expected, member.id);
+      const summaries = await response.json();
+      assert.deepEqual(
+        summaries.map(
+          ({ actionCount, decisionCount, isExtracting, ...meeting }) => {
+            assert.equal(typeof isExtracting, 'boolean');
+            assert.ok(
+              Number.isInteger(actionCount) && Number.isInteger(decisionCount),
+            );
+            return meeting;
+          },
+        ),
+        expected,
+        member.id,
+      );
 
       // A caller can request a transcript without ever using the meeting list.
       for (const { id } of meetings) {
@@ -211,6 +224,19 @@ test(
         ),
       { interval: 500, timeout: 35000 },
     );
+    const summaries = await read(base + 'u-102/meetings');
+    for (const meeting of summaries) {
+      const { items } = await read(path('u-102', meeting.id));
+      assert.equal(meeting.isExtracting, false);
+      assert.equal(
+        meeting.actionCount,
+        items.filter((item) => item.type === 'action').length,
+      );
+      assert.equal(
+        meeting.decisionCount,
+        items.filter((item) => item.type === 'decision').length,
+      );
+    }
     const run = await read(owner);
     assert.equal(
       await sql(`SELECT count(*) FROM extraction_runs WHERE provider='simulated-v1'

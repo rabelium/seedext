@@ -8,5 +8,8 @@ export const meetingValidator = z.object({
   owner: userValidator,
   startedAt: z.date(),
   durationMinutes: z.int().positive(),
+  actionCount: z.int().nonnegative(),
+  decisionCount: z.int().nonnegative(),
+  isExtracting: z.boolean(),
   access: z.enum(['owner', 'participant', 'shared']),
 });

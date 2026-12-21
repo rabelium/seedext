@@ -8,6 +8,9 @@ export const meetingsMapper = meetingValidator
     ownerName: meeting.owner.name,
     startedAt: meeting.startedAt.toISOString(),
     durationMinutes: meeting.durationMinutes,
+    actionCount: meeting.actionCount,
+    decisionCount: meeting.decisionCount,
+    isExtracting: meeting.isExtracting,
     access: meeting.access,
   }))
   .array()

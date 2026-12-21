@@ -21,6 +21,9 @@ const meeting = {
   owner: user,
   startedAt: new Date('2026-10-19T10:00:00+02:00'),
   durationMinutes: 25,
+  actionCount: 12,
+  decisionCount: 0,
+  isExtracting: false,
   access: 'participant',
 } satisfies Meeting;
 
@@ -33,6 +36,9 @@ it('flattens the owner and organization and converts the meeting time to UTC', (
       ownerName: 'Owner',
       startedAt: '2026-10-19T08:00:00.000Z',
       durationMinutes: 25,
+      actionCount: 12,
+      decisionCount: 0,
+      isExtracting: false,
       access: 'participant',
     },
   ]);
@@ -45,6 +51,8 @@ it.each([
   { startedAt: '2026-10-19T08:00:00.000Z' },
   { access: 'admin' },
   { durationMinutes: 0 },
+  { actionCount: -1 },
+  { decisionCount: 1.5 },
   { owner: { ...user, name: null } },
 ])('rejects invalid meeting fields before serialization %o', (invalid) => {
   expect(
