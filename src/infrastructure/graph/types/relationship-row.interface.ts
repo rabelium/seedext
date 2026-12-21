@@ -1,14 +1,15 @@
 import type { ActionWork } from '../../persistence';
+import type { Item, ItemRelation } from '../../persistence/entities';
 
 export interface RelationshipRow {
   id: string;
-  kind: 'BLOCKS' | 'RESULTS_FROM' | 'SUPERSEDES' | 'UPDATES';
+  kind: ItemRelation['kind'];
   source: {
     meetingId: string;
     title: string;
     startedAt: string;
     itemId: string | null;
-    type: 'action' | 'decision' | null;
+    type: Item['type'] | null;
     summary: string;
   };
   target: {
@@ -16,7 +17,7 @@ export interface RelationshipRow {
     title: string;
     startedAt: string;
     itemId: string;
-    type: 'action' | 'decision';
+    type: Item['type'];
     summary: string;
   };
   evidence: number[];

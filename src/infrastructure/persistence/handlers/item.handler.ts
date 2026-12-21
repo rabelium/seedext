@@ -1,9 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import { Injectable } from '@nestjs/common';
 import { QueryHandler, CommandHandler } from '@rabelium/cqrs';
+import { In, IsNull, type EntityManager } from 'typeorm';
+import { Item, ItemRelation, ItemShare, User } from '../entities';
+import { AssigneeHelper } from '../helpers';
 import { ItemService } from '../services';
 import type {
   ActionStatusRequest,
+  ItemAccess,
   ItemRequest,
   ItemRow,
   ItemWrite,
@@ -28,56 +32,65 @@ export class ItemHandler {
   @CommandHandler('store.items.status.v1')
   status(input: ActionStatusRequest): Promise<ItemWrite> {
     return this.items.write(input, async (db, item) => {
+      if (!item.workStatus) return 'missing';
       const cancelling =
-        input.status === 'cancelled' || item.status === 'cancelled';
+        input.status === 'cancelled' || item.workStatus === 'cancelled';
       if (!(cancelling ? item.canCancel : item.canComplete)) return 'missing';
       if (input.version !== item.version) return 'conflict';
 
       if (input.status === 'completed') {
-        // Lock even closed or dismissed prerequisites. Reopening or confirming
-        // one can change the visible set while completion is in progress.
-        const params = [input.userId, input.itemId];
-        await db.query(
-          `
-          SELECT s.id FROM item_relations r
-          JOIN meeting_readers a ON a.meeting_id=r.source_meeting_id AND a.user_id=$1
-          JOIN items t ON t.id=r.target_id
-          JOIN meeting_readers b ON b.meeting_id=t.meeting_id AND b.user_id=$1
-          JOIN items s ON s.id=r.source_id
-          WHERE r.kind='BLOCKS' AND r.target_id=$2 ORDER BY s.id FOR SHARE OF s
-          `,
-          params,
-        );
-        // Compare the same ordered snapshot the domain approved, after locking.
-        const current = await db.query<ActionStatusRequest['override']>(
-          `SELECT source_id AS id, source_version AS version FROM visible_action_context
-           WHERE user_id=$1 AND target_id=$2 AND kind='BLOCKS' ORDER BY source_id`,
-          params,
-        );
-        if (!isDeepStrictEqual(current, input.override)) return 'conflict';
+        const blockers = await this.lockBlockers(db, input);
+        if (!isDeepStrictEqual(blockers, input.override)) return 'conflict';
       }
 
-      await db.query(
-        `
-        WITH revision AS (
-          INSERT INTO item_revisions(item_id,version,actor_id,previous_fields,next_fields,transition,changed_at)
-          SELECT id,version+1,$2,fields,fields,
-            jsonb_build_object('from',work_status,'to',$3::varchar,'override',$4::jsonb),clock_timestamp()
-          FROM items WHERE id=$1 AND work_status<>$3
-          RETURNING item_id,version,changed_at
-        )
-        UPDATE items i SET work_status=$3,status_changed_at=r.changed_at,version=r.version
-        FROM revision r WHERE i.id=r.item_id
-      `,
-        [
-          input.itemId,
-          input.userId,
-          input.status,
-          JSON.stringify(input.override),
-        ],
-      );
-      return 'ok';
+      if (input.status === item.workStatus) return 'ok';
+      return this.items.revise(db, input, item, {
+        from: item.workStatus,
+        to: input.status,
+        override: input.override,
+      });
     });
+  }
+
+  private async lockBlockers(
+    db: EntityManager,
+    { userId, itemId }: ItemRequest,
+  ): Promise<ActionStatusRequest['override']> {
+    // Reopening or confirming a prerequisite can change the visible set.
+    // Lock even closed or dismissed prerequisites, in deterministic order.
+    await db
+      .createQueryBuilder(ItemRelation, 'link')
+      .innerJoin(
+        'meeting_readers',
+        'a',
+        'a.meeting_id = link.sourceMeetingId AND a.user_id = :userId',
+        { userId },
+      )
+      .innerJoin(Item, 'target', 'target.id = link.targetId')
+      .innerJoin(
+        'meeting_readers',
+        'b',
+        'b.meeting_id = target.meetingId AND b.user_id = :userId',
+      )
+      .innerJoin(Item, 'source', 'source.id = link.sourceId')
+      .select('source.id')
+      .where({ kind: 'BLOCKS', targetId: itemId })
+      .orderBy('source.id')
+      .setLock('pessimistic_read', undefined, ['source'])
+      .getRawMany();
+
+    return db
+      .createQueryBuilder()
+      .from('visible_action_context', 'context')
+      .select('context.source_id', 'id')
+      .addSelect('context.source_version', 'version')
+      .where('context.user_id = :userId AND context.target_id = :itemId', {
+        userId,
+        itemId,
+      })
+      .andWhere("context.kind = 'BLOCKS'")
+      .orderBy('context.source_id')
+      .getRawMany<ActionStatusRequest['override'][number]>();
   }
 
   @CommandHandler('store.items.correct.v1')
@@ -87,39 +100,35 @@ export class ItemHandler {
     return this.items.write(input, async (db, item) => {
       if (!item.canEdit) return 'missing';
       if (item.version !== input.version) return 'conflict';
-      if (!item.canReview && input.fields.review !== item.review)
+      if (!item.canReview && input.fields.review !== item.fields.review)
         return 'missing';
+      if (isDeepStrictEqual(item.fields, input.fields)) return 'ok';
 
-      // Only the owner can authorize a new internal assignee. Text entered
-      // by a shared editor can never give anyone additional sharing rights.
-      await db.query(
-        `
-        WITH revision AS (
-          INSERT INTO item_revisions(item_id, version, actor_id, previous_fields, next_fields)
-          SELECT id, version + 1, $2, fields, $3::jsonb FROM items
-          WHERE id = $1 AND fields IS DISTINCT FROM $3::jsonb
-          RETURNING item_id, version, next_fields
-        )
-        UPDATE items i SET fields = r.next_fields, version = r.version, assignee_ids = ARRAY(
-          SELECT min(u.id) FROM users u
-          WHERE u.organization_id = i.organization_id
-            AND (r.next_fields->'assignees') ? u.name
-            AND (u.id = ANY(i.assignee_ids) OR ($4 AND (
-              NOT (i.fields->'assignees' ? u.name)
-              OR (i.fields->>'review' <> 'confirmed' AND r.next_fields->>'review' = 'confirmed')
-            )))
-          GROUP BY u.name HAVING count(*) = 1
-        ) FROM revision r WHERE i.id = r.item_id
-        `,
-        [
-          input.itemId,
-          input.userId,
-          JSON.stringify(input.fields),
-          item.canReview,
-        ],
+      const assigneeIds = await this.assignees(
+        db,
+        input.organizationId,
+        item,
+        input.fields,
       );
-      return 'ok';
+      return this.items.revise(db, input, item, {
+        fields: input.fields,
+        assigneeIds,
+      });
     });
+  }
+
+  private async assignees(
+    db: EntityManager,
+    organizationId: string,
+    item: ItemAccess,
+    fields: ItemFields,
+  ): Promise<string[]> {
+    if (!fields.assignees.length) return [];
+    const candidates = await db.find(User, {
+      select: { id: true, name: true },
+      where: { organizationId, name: In(fields.assignees) },
+    });
+    return AssigneeHelper.resolve(candidates, item, fields.review);
   }
 
   @CommandHandler('store.items.share.v1')
@@ -128,33 +137,43 @@ export class ItemHandler {
   ): Promise<ItemWrite> {
     return this.items.write(input, async (db, item) => {
       if (!item.canShare) return 'missing';
-      const params = [input.itemId, input.userId, input.recipientId];
+      const { organizationId, itemId, userId, recipientId } = input;
       if (!input.grant) {
-        await db.query(
-          `UPDATE item_shares SET revoked_at = now()
-           WHERE item_id = $1 AND (grantor_id = $2 OR $4) AND recipient_id = $3 AND revoked_at IS NULL`,
-          [...params, item.canReview],
+        await db.update(
+          ItemShare,
+          {
+            itemId,
+            recipientId,
+            revokedAt: IsNull(),
+            ...(item.canReview ? {} : { grantorId: userId }),
+          },
+          { revokedAt: new Date() },
         );
         return 'ok';
       }
-      const rows = await db.query<{ id: string }[]>(
-        `
-        WITH recipient AS (
-          SELECT u.id, m.organization_id FROM items i
-          JOIN meetings m ON m.id = i.meeting_id
-          JOIN users u ON u.organization_id = m.organization_id
-          WHERE i.id = $1 AND u.id = $3 AND u.id <> $2 AND u.id <> m.owner_id
-        ), granted AS (
-          INSERT INTO item_shares(organization_id, item_id, grantor_id, recipient_id)
-          SELECT organization_id, $1, $2, id FROM recipient
-          ON CONFLICT(item_id, recipient_id) DO UPDATE
-          SET revoked_at = NULL, grantor_id = excluded.grantor_id, granted_at = now()
-          WHERE item_shares.revoked_at IS NOT NULL
-        ) SELECT id FROM recipient
-        `,
-        params,
-      );
-      return rows.length ? 'ok' : 'invalid';
+
+      if (
+        recipientId === userId ||
+        recipientId === item.ownerId ||
+        !(await db.existsBy(User, { organizationId, id: recipientId }))
+      )
+        return 'invalid';
+
+      // Re-grant a revoked share without replacing an active grantor.
+      await db
+        .createQueryBuilder()
+        .insert()
+        .into(ItemShare)
+        .values({ organizationId, itemId, recipientId, grantorId: userId })
+        .orUpdate(
+          ['grantor_id', 'granted_at', 'revoked_at'],
+          ['item_id', 'recipient_id'],
+          {
+            overwriteCondition: { where: 'item_shares.revoked_at IS NOT NULL' },
+          },
+        )
+        .execute();
+      return 'ok';
     });
   }
 }

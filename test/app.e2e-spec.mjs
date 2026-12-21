@@ -251,12 +251,31 @@ test(
     }
     const run = await read(owner);
     assert.equal(
-      await sql(`SELECT count(*) FROM extraction_runs WHERE provider='simulated-v1'
+      await sql(`SELECT count(*) FROM extraction_runs WHERE provider='simulated-v2'
       AND (result->>'inputTokens')::int = 0 AND (result->>'outputTokens')::int = 0`),
       '12',
     );
     assert.equal(run.simulated, true);
     assert.equal(run.items[0].type, 'decision');
+    assert.match(run.items[0].summary, /30 novembre 2026/);
+    assert(!Object.hasOwn(run.items[0], 'deadline'));
+    assert(!Object.hasOwn(run.items[0], 'assignees'));
+    assert.equal(run.items[1].deadline, '2026-10-21T23:59');
+    assert.equal(run.items[5].deadline, null);
+    assert.equal(
+      await sql("SELECT count(deadline) FROM items WHERE type='decision'"),
+      '0',
+    );
+    await assert.rejects(
+      sql("UPDATE items SET deadline=now() WHERE type='decision'"),
+      /item_assignments/,
+    );
+    assert.equal(
+      await sql(
+        "SELECT deadline AT TIME ZONE 'UTC' FROM items WHERE meeting_id='m-011' AND position=2",
+      ),
+      '2026-11-06 22:59:00',
+    );
     assert.deepEqual(run.items[1].assignees, ['Théo Marchand']);
     assert.deepEqual(run.items[1].evidence, [3, 7, 8]);
     assert.equal((await retry(owner)).status, 404);
@@ -369,7 +388,7 @@ test(
       done.work.changedAt,
       (await read(second.id, 'u-103')).work.changedAt,
     );
-    assert.equal(done.timing, second.timing);
+    assert.equal(done.deadline, second.deadline);
     assert.equal(done.history.length, 1);
     assert.equal(done.history[0].actor, 'Inès Benali');
     assert.equal(done.history[0].at, done.work.changedAt);
@@ -395,7 +414,7 @@ test(
     assert.equal(paused.canDismiss, true);
     assert.equal(paused.canAccept, false);
     assert.deepEqual((await read(second.id)).work.blockers, []);
-    assert.equal((await read(second.id)).timing, second.timing);
+    assert.equal((await read(second.id)).deadline, second.deadline);
     assert.equal(await change('u-102', await read(first.id), 'open'), 204);
     assert.equal((await dependency()).dependency, 'waiting');
     const grant = base + 'u-102/items/' + second.id + '/shares/u-105';
@@ -959,7 +978,10 @@ test(
     assert.equal((await get(assignee + link(action))).canShare, true);
     assert.equal(await write(assignee + grant(decision), 'PUT'), 404);
     assert.equal(await write(assignee + grant(action), 'PUT'), 204);
+    // Repeating a grant as the owner must preserve the original grantor's right to revoke.
+    assert.equal(await write(owner + grant(action), 'PUT'), 204);
     assert.equal(await write(assignee + grant(action), 'DELETE'), 204);
+    assert.equal((await fetch(recipient + link(action))).status, 404);
     assert.equal(
       await write(assignee + link(action), 'PATCH', {
         version: 1,
@@ -986,6 +1008,27 @@ test(
       }),
       400,
     );
+    for (const patch of [
+      { deadline: '2026-10-30' },
+      { deadline: null },
+      { assignees: [] },
+    ]) {
+      assert.equal(
+        await write(owner + link(decision), 'PATCH', { version: 1, ...patch }),
+        400,
+      );
+    }
+    for (const patch of [
+      { condition: 'If approved' },
+      { timing: 'Friday' },
+      { deadline: '2026-03-29T02:30' },
+      { deadline: '2026-02-29' },
+    ]) {
+      assert.equal(
+        await write(owner + link(action), 'PATCH', { version: 1, ...patch }),
+        400,
+      );
+    }
     for (const item of [action, decision]) {
       const other = item === decision ? action : decision;
       const url = owner + link(item);
@@ -997,7 +1040,7 @@ test(
       const changes = {
         version: 1,
         summary: 'Updated ' + item.type,
-        timing: 'Friday',
+        ...(item.type === 'action' ? { deadline: '2026-11-05' } : {}),
       };
       const edits = await Promise.all([
         write(url, 'PATCH', changes),
@@ -1010,7 +1053,13 @@ test(
       const edited = await get(url);
       assert.equal(edited.history.length, 1);
       assert.equal(edited.history[0].before.summary, item.summary);
-      assert.equal(edited.history[0].after.timing, 'Friday');
+      if (item.type === 'action') {
+        assert.equal(edited.deadline, '2026-11-05T23:59');
+        assert.equal(edited.history[0].before.deadline, item.deadline);
+        assert.equal(edited.history[0].after.deadline, edited.deadline);
+      } else {
+        assert(!Object.hasOwn(edited.history[0].after, 'deadline'));
+      }
       assert.deepEqual(edited.evidence, item.evidence);
       assert.equal(await write(owner + grant(item), 'PUT'), 204);
       assert.equal(await write(owner + grant(item), 'PUT'), 204);
@@ -1051,14 +1100,18 @@ test(
         }),
         400,
       );
-      const patch = { version: 2, condition: 'If approved' };
-      if (item.type === 'action') patch.assignees = ['Sophie Garnier'];
+      const patch = { version: 2, summary: 'Corrected by recipient' };
+      if (item.type === 'action') {
+        patch.assignees = ['Sophie Garnier'];
+        patch.deadline = null;
+      }
       assert.equal(await write(recipient + link(item), 'PATCH', patch), 204);
       assert.equal((await get(recipient + link(item))).canShare, false);
       const current = (await get(source)).items.find(
         (row) => row.id === item.id,
       );
-      assert.equal(current.condition, 'If approved');
+      assert.equal(current.summary, patch.summary);
+      if (item.type === 'action') assert.equal(current.deadline, null);
       assert.equal(current.history[0].actor, 'Sophie Garnier');
       assert.equal(current.history.length, 2);
       if (item.type === 'action') {
@@ -1133,7 +1186,8 @@ test(
   'Compose migrates and seeds on startup without overwriting changes on restart',
   { timeout: 60_000 },
   async () => {
-    assert.equal(await sql('SELECT count(*) FROM migrations'), '6');
+    const migrations = Number(await sql('SELECT count(*) FROM migrations'));
+    assert.equal(migrations, 7);
     assert.equal(
       await sql(`
     SELECT (SELECT count(*) FROM organizations), (SELECT count(*) FROM users),
@@ -1162,12 +1216,35 @@ test(
       /foreign key constraint/,
     );
 
+    // Exercise the populated v1 upgrade, including a manual deadline and a cleared one.
+    const identities =
+      "SELECT id,version FROM items WHERE meeting_id='m-001' ORDER BY position";
+    await vi.waitFor(
+      async () => assert.equal((await sql(identities)).split('\n').length, 10),
+      { timeout: 15000, interval: 500 },
+    );
+    const before = await sql(identities);
     await db('revert');
-    await db('revert');
-    await db('revert');
-    // Revert extraction first, then simulate an installation without external sharing.
-    await db('revert');
-    await db('revert');
+    await sql(`
+      UPDATE extraction_runs SET provider='simulated-v1',
+        result=jsonb_set(jsonb_set(result,'{items,3,timing}','"Thursday"'),'{items,6,timing}','"Wednesday"')
+      WHERE meeting_id='m-001';
+      UPDATE items SET fields=fields || jsonb_build_object('timing',CASE position
+        WHEN 4 THEN 'Thursday' WHEN 5 THEN '2026-11-02T10:15' ELSE NULL END)
+      WHERE meeting_id='m-001' AND position IN (4,5,7);
+    `);
+    await db('migrate');
+    assert.equal(await sql(identities), before);
+    assert.equal(
+      await sql(`
+      SELECT position, coalesce(to_char(deadline AT TIME ZONE 'Europe/Paris','YYYY-MM-DD HH24:MI'),'none')
+      FROM items WHERE meeting_id='m-001' AND position IN (4,5,7) ORDER BY position
+    `),
+      '4|2026-10-08 23:59\n5|2026-11-02 10:15\n7|none',
+    );
+
+    // Keep only the initial schema to simulate an installation without external sharing.
+    for (let i = 1; i < migrations; i++) await db('revert');
     assert.equal(await sql(recipients), 'u-201');
     await db('migrate');
     assert.equal(await sql('SELECT count(*) FROM extraction_runs'), '12');
@@ -1235,12 +1312,7 @@ test(
     assert.match(await compose('logs', 'app'), /Inserted 0 of 12/);
     assert.match(await db('seed'), /Inserted 0 of 12/);
     assert.equal(await sql(recipients), '');
-    await db('revert');
-    await db('revert');
-    await db('revert');
-    await db('revert');
-    await db('revert');
-    await db('revert');
+    for (let i = 0; i < migrations; i++) await db('revert');
     assert.equal(
       await sql(
         'SELECT tablename FROM pg_tables WHERE schemaname = current_schema()',

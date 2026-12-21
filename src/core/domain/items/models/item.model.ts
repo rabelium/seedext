@@ -6,18 +6,22 @@ export class Item {
 
   correction(patch: Partial<ItemFields>): ItemFields | null {
     const current = this.data;
-    const { summary, assignees, timing, condition, review } = {
+    const { summary, assignees, deadline, review } = {
       ...current,
       ...patch,
     };
     if (review !== current.review && !current.canReview) return null;
-    if (current.type === 'decision' && assignees.length) return null;
+    if (
+      current.type === 'decision' &&
+      ('deadline' in patch || 'assignees' in patch)
+    )
+      return null;
     if (
       current.type === 'action' &&
       review === 'confirmed' &&
       !assignees.length
     )
       return null;
-    return { summary, assignees, timing, condition, review };
+    return { summary, assignees, deadline, review };
   }
 }

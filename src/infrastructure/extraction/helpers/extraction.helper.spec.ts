@@ -11,6 +11,8 @@ const turns = [
 ];
 const input = {
   meetingId: 'demo',
+  startedAt: '2026-10-19T07:30:00Z',
+  timeZone: 'Europe/Paris',
   turns,
   attempt: 1,
   fingerprint: ExtractionHelper.fingerprint(turns),
@@ -19,8 +21,7 @@ const item = {
   type: 'action',
   summary: 'Send minutes',
   assignees: ['A'],
-  timing: null,
-  condition: null,
+  deadline: null,
   reviewReason: null,
   evidence: [1],
 };
@@ -50,7 +51,10 @@ it.each([
   { assignees: [] },
   { type: 'decision' },
   { summary: ' ' },
-  { timing: ' ' },
+  { deadline: ' ' },
+  { timing: 'Friday' },
+  { deadline: '2026-04-31' },
+  { deadline: '2026-10-19T24:00' },
   { condition: '' },
   { assignees: ['A', ' A '] },
   { assignees: ['a'.repeat(151)] },
@@ -63,4 +67,42 @@ it.each([
       items: [{ ...item, ...patch }],
     }),
   ).toThrow();
+});
+
+it('resolves date-only commitments to the final minute and retains explicit times', () => {
+  const deadlines = ['2026-10-19', '2026-10-20T09:15', null];
+  const result = ExtractionHelper.validate(input, {
+    ...usage,
+    items: deadlines.map((deadline) => ({ ...item, deadline })),
+  });
+  expect(
+    result.items.map(
+      (candidate) => candidate.type === 'action' && candidate.deadline,
+    ),
+  ).toEqual(['2026-10-19T23:59', '2026-10-20T09:15', null]);
+});
+
+it('keeps schedule details in the decision outcome without action fields', () => {
+  const decision = {
+    type: 'decision',
+    summary: 'Launch on 7 December',
+    reviewReason: null,
+    evidence: [1],
+  };
+  expect(
+    ExtractionHelper.validate(input, { ...usage, items: [decision] }).items,
+  ).toEqual([decision]);
+  for (const extra of [
+    { deadline: null },
+    { assignees: [] },
+    { condition: null },
+    { timing: 'December' },
+  ]) {
+    expect(() =>
+      ExtractionHelper.validate(input, {
+        ...usage,
+        items: [{ ...decision, ...extra }],
+      }),
+    ).toThrow();
+  }
 });

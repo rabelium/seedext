@@ -18,8 +18,7 @@ const action: ItemRecord = {
   canShare: true,
   summary: 'Send plan',
   assignees: ['Théo'],
-  condition: null,
-  timing: null,
+  deadline: null,
   evidence: [7, 8],
   review: 'confirmed',
   reviewReason: null,
@@ -35,21 +34,20 @@ it('requires a replacement or review when removing the final assignee', () => {
     assignees: [],
   });
   expect(
-    item.correction({ assignees: ['Claire'], timing: 'Wednesday' }),
+    item.correction({ assignees: ['Claire'], deadline: '2026-10-21T23:59' }),
   ).toEqual({
     summary: 'Send plan',
     assignees: ['Claire'],
-    condition: null,
-    timing: 'Wednesday',
+    deadline: '2026-10-21T23:59',
     review: 'confirmed',
   });
 });
 
 it('allows a shared editor to correct a pending item without confirming or dismissing it', () => {
   const item = new Item({ ...action, review: 'pending', canReview: false });
-  expect(item.correction({ timing: 'Friday' })).toMatchObject({
+  expect(item.correction({ deadline: '2026-10-23T23:59' })).toMatchObject({
     review: 'pending',
-    timing: 'Friday',
+    deadline: '2026-10-23T23:59',
   });
   expect(item.correction({ review: 'confirmed' })).toBeNull();
   expect(item.correction({ review: 'dismissed' })).toBeNull();
@@ -61,4 +59,16 @@ it('keeps decisions independent of action assignments', () => {
   expect(item.correction({ review: 'dismissed' })).toMatchObject({
     review: 'dismissed',
   });
+});
+
+it('rejects action-only fields on decisions, even when clearing a value', () => {
+  const decision = new Item({
+    ...action,
+    type: 'decision',
+    work: null,
+    assignees: [],
+  });
+  expect(decision.correction({ deadline: '2026-10-20T13:40' })).toBeNull();
+  expect(decision.correction({ deadline: null })).toBeNull();
+  expect(decision.correction({ assignees: [] })).toBeNull();
 });

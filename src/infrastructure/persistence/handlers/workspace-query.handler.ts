@@ -5,6 +5,7 @@ import { ItemService } from '../services';
 import type { DataSource, SelectQueryBuilder } from 'typeorm';
 import {
   ExtractionRun,
+  Item,
   Meeting,
   Organization,
   TranscriptTurn,
@@ -74,19 +75,30 @@ export class WorkspaceQueryHandler {
         'organization.id = meeting.organizationId',
       )
       .leftJoin(ExtractionRun, 'run', 'run.meetingId = meeting.id')
+      .leftJoin(
+        (qb) =>
+          qb
+            .from(Item, 'item')
+            .select('item.meetingId', 'meeting_id')
+            .addSelect(
+              "count(*) FILTER (WHERE item.type = 'action')::int",
+              'actions',
+            )
+            .addSelect(
+              "count(*) FILTER (WHERE item.type = 'decision')::int",
+              'decisions',
+            )
+            .groupBy('item.meetingId'),
+        'counts',
+        "counts.meeting_id = meeting.id AND run.status = 'completed'",
+      )
       .select('meeting.id', 'id')
       .addSelect(
         "COALESCE(run.status IN ('queued', 'processing'), false)",
         'isExtracting',
       )
-      .addSelect(
-        "(SELECT count(*)::int FROM items WHERE meeting_id=meeting.id AND type='action' AND run.status='completed')",
-        'actionCount',
-      )
-      .addSelect(
-        "(SELECT count(*)::int FROM items WHERE meeting_id=meeting.id AND type='decision' AND run.status='completed')",
-        'decisionCount',
-      )
+      .addSelect('COALESCE(counts.actions, 0)', 'actionCount')
+      .addSelect('COALESCE(counts.decisions, 0)', 'decisionCount')
       .addSelect('meeting.organizationId', 'organizationId')
       .addSelect('organization.name', 'organizationName')
       .addSelect('meeting.title', 'title')

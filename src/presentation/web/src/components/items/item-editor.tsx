@@ -40,9 +40,8 @@ export function ItemEditor({
   const changed = Object.keys(changes).length > 0;
   const outdated = base.version !== item.version;
   const action = item.type === 'action';
-  const deadline = ItemDraftHelper.deadline(draft.timing);
   const missing =
-    action && draft.review === 'confirmed' && !draft.assignees.length;
+    action && draft.review === 'confirmed' && !draft.assignees?.length;
   const invalid = missing || !fields.summary || !!pending.trim();
   const canSave = changed && !invalid && !busy && !outdated;
   return (
@@ -65,17 +64,9 @@ export function ItemEditor({
                 ([key, value]) => (
                   <p key={key}>
                     <strong>
-                      {ItemDraftHelper.label(
-                        item.type,
-                        key as keyof ItemFields,
-                      )}
+                      {ItemDraftHelper.label(key as keyof ItemFields)}
                     </strong>{' '}
-                    ·{' '}
-                    {ItemDraftHelper.display(
-                      item.type,
-                      key as keyof ItemFields,
-                      value,
-                    )}
+                    · {ItemDraftHelper.display(key as keyof ItemFields, value)}
                   </p>
                 ),
               )}
@@ -143,13 +134,13 @@ export function ItemEditor({
           )}
           {action && (
             <ItemAssignees
-              names={draft.assignees}
+              names={draft.assignees ?? []}
               pending={pending}
               onPending={setPending}
               onChange={(assignees) => setDraft({ ...draft, assignees })}
             />
           )}
-          {action ? (
+          {action && (
             <div className="grid gap-2">
               <label className="font-medium" htmlFor={formId + '-deadline'}>
                 Deadline
@@ -160,57 +151,20 @@ export function ItemEditor({
                   type="datetime-local"
                   max="9999-12-31T23:59"
                   className={input + ' min-w-0'}
-                  value={deadline}
-                  aria-describedby={
-                    draft.timing && !deadline ? formId + '-timing' : undefined
-                  }
+                  value={draft.deadline ?? ''}
                   onChange={(event) =>
-                    setDraft({ ...draft, timing: event.target.value || null })
+                    setDraft({ ...draft, deadline: event.target.value || null })
                   }
                 />
-                {draft.timing && (
+                {draft.deadline && (
                   <IconButton
                     icon={X}
                     title="Clear deadline"
-                    onClick={() => setDraft({ ...draft, timing: null })}
+                    onClick={() => setDraft({ ...draft, deadline: null })}
                   />
                 )}
               </div>
-              {draft.timing && !deadline && (
-                <p
-                  id={formId + '-timing'}
-                  className="text-xs wrap-anywhere text-muted-foreground"
-                >
-                  Current timing · {draft.timing}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-2 font-medium">
-                Effective date or timing
-                <input
-                  className={input}
-                  placeholder="No date specified"
-                  value={draft.timing ?? ''}
-                  maxLength={500}
-                  onChange={(event) =>
-                    setDraft({ ...draft, timing: event.target.value })
-                  }
-                />
-              </label>
-              <label className="grid gap-2 font-medium">
-                Condition
-                <input
-                  className={input}
-                  placeholder="No condition"
-                  value={draft.condition ?? ''}
-                  maxLength={1000}
-                  onChange={(event) =>
-                    setDraft({ ...draft, condition: event.target.value })
-                  }
-                />
-              </label>
+              <p className="text-xs text-muted-foreground">Paris time</p>
             </div>
           )}
           {item.canReview && (

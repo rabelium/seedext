@@ -219,7 +219,7 @@ it('keeps provider details private and distinguishes an empty extraction from a 
   const input = { ...viewer, meetingId: meeting.id };
   getExtraction.mockResolvedValue({
     status: 'completed',
-    provider: 'simulated-v1',
+    provider: 'simulated-v2',
     items: [],
   });
   const result = await app.get(GetExtractionUseCase).execute(input);
@@ -242,8 +242,7 @@ it('maps extracted records through the same domain items as individual reads', a
     work: null,
     summary: 'Publish the report',
     assignees: [],
-    timing: null,
-    condition: null,
+    deadline: null,
     review: 'confirmed' as const,
     version: 1,
     canEdit: false,
@@ -256,7 +255,7 @@ it('maps extracted records through the same domain items as individual reads', a
   };
   getExtraction.mockResolvedValue({
     status: 'completed',
-    provider: 'simulated-v1',
+    provider: 'simulated-v2',
     items: [record],
   });
   const result = await app.get(GetExtractionUseCase).execute(input);

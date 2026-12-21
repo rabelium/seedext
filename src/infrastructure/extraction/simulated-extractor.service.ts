@@ -8,10 +8,10 @@ import { TranscriptExtractor } from './transcript-extractor.port';
 
 @Injectable()
 export class SimulatedExtractorService extends TranscriptExtractor {
-  readonly version = 'simulated-v1';
+  readonly version = 'simulated-v2';
   private fixtures?: Record<
     string,
-    { fingerprint: string; items: ExtractionResult['items'] }
+    { startedAt: string; fingerprint: string; items: ExtractionResult['items'] }
   >;
 
   constructor(
@@ -30,13 +30,16 @@ export class SimulatedExtractorService extends TranscriptExtractor {
       throw new Error('Simulated first attempt failure');
     }
 
-    // Only replay the reviewed response for the exact, ordered transcript.
+    // Only replay the reviewed response for the same start time and ordered transcript.
     if (!this.fixtures) {
-      const file = new URL('../../fixtures/extractions.json', import.meta.url);
+      const file = new URL('extractions.v2.json', this.config.fixtures);
       this.fixtures = JSON.parse(await readFile(file, 'utf8'));
     }
     const fixture = this.fixtures?.[input.meetingId];
-    if (fixture?.fingerprint !== input.fingerprint) {
+    if (
+      fixture?.fingerprint !== input.fingerprint ||
+      Date.parse(fixture.startedAt) !== Date.parse(input.startedAt)
+    ) {
       throw new Error('Unsupported simulated transcript');
     }
     return { items: fixture.items, inputTokens: 0, outputTokens: 0 };

@@ -1,11 +1,10 @@
+import type { Item } from '../entities';
 import type { ActionWork } from './action-work.interface';
 import type { ItemFields } from './item-fields.interface';
 
-export interface ItemRow extends ItemFields {
-  id: string;
-  type: 'action' | 'decision';
+export interface ItemRow
+  extends ItemFields, Pick<Item, 'id' | 'type' | 'version'> {
   work: ActionWork | null;
-  version: number;
   canEdit: boolean;
   canReview: boolean;
   canShare: boolean;

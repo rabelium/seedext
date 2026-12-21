@@ -2,9 +2,16 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { QueryHandler, CommandHandler } from '@rabelium/cqrs';
-import type { DataSource } from 'typeorm';
+import type { DataSource, EntityManager, SelectQueryBuilder } from 'typeorm';
 import { GraphService, type RelationshipRow } from '../graph';
 import type { MeetingRequest } from '../persistence';
+import {
+  GraphOutbox,
+  Item,
+  Meeting,
+  RelationReview,
+  User,
+} from '../persistence/entities';
 
 @Injectable()
 export class RelationshipHandler {
@@ -14,33 +21,39 @@ export class RelationshipHandler {
   ) {}
 
   // Item-only recipients cannot open a meeting or infer its other activity.
-  private static readonly scope = `
-    SELECT m.id,m.title,m.started_at,m.owner_id
-    FROM users viewer
-    JOIN meeting_readers reader ON reader.user_id=viewer.id
-    JOIN meetings m ON m.id=reader.meeting_id
-    JOIN meetings anchor ON anchor.organization_id=m.organization_id AND anchor.id=$3
-    WHERE viewer.organization_id=$1 AND viewer.id=$2
-  `;
+  private scope(db: EntityManager): SelectQueryBuilder<Meeting> {
+    return db
+      .createQueryBuilder(Meeting, 'm')
+      .innerJoin(
+        Meeting,
+        'anchor',
+        'anchor.organizationId = m.organizationId AND anchor.id = :meetingId',
+      )
+      .innerJoin('meeting_readers', 'reader', 'reader.meeting_id = m.id')
+      .innerJoin(User, 'viewer', 'viewer.id = reader.user_id')
+      .where('viewer.organizationId = :organizationId AND viewer.id = :userId')
+      .select('m.id', 'id')
+      .addSelect('m.title', 'title')
+      .addSelect('m.startedAt', 'started_at')
+      .addSelect('m.ownerId', 'owner_id');
+  }
 
   private static readonly permitted = `
-    WITH visible AS (${RelationshipHandler.scope}), permitted AS (
       SELECT r.*, a.title AS source_title, a.started_at AS source_time,
-        b.title AS target_title, b.started_at AS target_time, a.owner_id=$2 AS owner,
+        b.title AS target_title, b.started_at AS target_time, a.owner_id=:userId AS owner,
         r.cancelled OR r.suggested OR (r.pending AND NOT EXISTS (
           SELECT 1 FROM relation_reviews WHERE relation_id=r.id
         )) AS reviewable
       FROM current_relations r
       JOIN visible a ON a.id=r.source_meeting_id
       JOIN visible b ON b.id=r.target_meeting_id
-    )
   `;
 
   private static readonly validAnchor = `
-    ($4::varchar IS NULL OR EXISTS (
+    (:itemId::varchar IS NULL OR EXISTS (
       SELECT 1 FROM items i
       JOIN extraction_runs run ON run.meeting_id=i.meeting_id AND run.status='completed'
-      WHERE i.meeting_id=$3 AND i.id=$4 AND i.fields->>'review'='confirmed'
+      WHERE i.meeting_id=:meetingId AND i.id=:itemId AND i.review='confirmed'
     ))
   `;
 
@@ -62,21 +75,35 @@ export class RelationshipHandler {
     { organizationId, userId, meetingId }: MeetingRequest,
     { relationId, itemId }: { relationId?: string; itemId?: string },
   ): Promise<RelationshipRow[] | null> {
-    const params = [organizationId, userId, meetingId, itemId ?? null];
+    const visible = this.db
+      .createQueryBuilder()
+      .addCommonTableExpression(this.scope(this.db.manager), 'visible')
+      .from('visible', 'meeting')
+      .setParameters({
+        organizationId,
+        userId,
+        meetingId,
+        itemId: itemId ?? null,
+      });
     // Reviewing a known ID needs only the authorized relational record.
     let ids: string[] | null = relationId ? [relationId] : null;
     let version: number | null = null;
     let allowed: string[] | null = null;
     if (!relationId) {
-      const [scope] = await this.db.query<
-        { allowed: string[]; version: number | null }[]
-      >(
-        `WITH visible AS (${RelationshipHandler.scope})
-         SELECT array_agg(id ORDER BY id) AS allowed,
-           (SELECT version FROM graph_outbox WHERE version=published) AS version
-         FROM visible HAVING bool_or(id=$3) AND ${RelationshipHandler.validAnchor}`,
-        params,
-      );
+      const scope = await visible
+        .clone()
+        .select('array_agg(meeting.id ORDER BY meeting.id)', 'allowed')
+        .addSelect(
+          (qb) =>
+            qb
+              .select('job.version')
+              .from(GraphOutbox, 'job')
+              .where('job.version = job.published'),
+          'version',
+        )
+        .having('bool_or(meeting.id = :meetingId)')
+        .andHaving(RelationshipHandler.validAnchor)
+        .getRawOne<{ allowed: string[]; version: number | null }>();
       if (!scope) return null;
       version = scope.version;
       allowed = scope.allowed;
@@ -92,29 +119,33 @@ export class RelationshipHandler {
 
     // Recheck the root and every grant after traversal. If the graph version
     // or meeting access changed, rebuild paths from the current authorized links.
-    const [row] = await this.db.query<{ links: RelationshipRow[] }[]>(
-      `
-    ${RelationshipHandler.permitted}, links AS (
+    const row = await visible
+      .addCommonTableExpression(RelationshipHandler.permitted, 'permitted')
+      .addCommonTableExpression(
+        `
       SELECT r.id,r.kind,r.evidence,r.reason,r.pending,r.reviewable AS suggested,r.owner,
         r.source_status AS "sourceStatus",r.target_status AS "targetStatus",
         jsonb_build_object('meetingId',r.source_meeting_id,'title',r.source_title,'startedAt',r.source_time,
-          'itemId',s.id,'type',s.type,'summary',coalesce(r.observation,s.fields->>'summary')) AS source,
+          'itemId',s.id,'type',s.type,'summary',coalesce(r.observation,s.summary)) AS source,
         jsonb_build_object('meetingId',r.target_meeting_id,'title',r.target_title,'startedAt',r.target_time,
-          'itemId',t.id,'type',t.type,'summary',t.fields->>'summary') AS target
+          'itemId',t.id,'type',t.type,'summary',t.summary) AS target
       FROM permitted r
       JOIN items t ON t.id=r.target_id
       LEFT JOIN items s ON s.id=r.source_id
-      WHERE (CASE WHEN $4::varchar IS NULL THEN r.source_meeting_id=$3 OR r.target_meeting_id=$3
+      WHERE (CASE WHEN :itemId::varchar IS NULL THEN r.source_meeting_id=:meetingId OR r.target_meeting_id=:meetingId
         ELSE r.kind<>'UPDATES' AND NOT (r.pending OR r.suggested OR r.cancelled) END)
-        AND ($5::varchar[] IS NULL OR r.id=ANY($5)
-          OR ($6::int IS NOT NULL AND ((SELECT version FROM graph_outbox)<>$6
-            OR (SELECT array_agg(id ORDER BY id) FROM visible) IS DISTINCT FROM $7::varchar[])))
+        AND (:ids::varchar[] IS NULL OR r.id=ANY(:ids)
+          OR (:version::int IS NOT NULL AND ((SELECT version FROM graph_outbox)<>:version
+            OR (SELECT array_agg(id ORDER BY id) FROM visible) IS DISTINCT FROM :allowed::varchar[])))
       ORDER BY r.source_time,r.target_time,r.evidence,t.position,r.id
-    )
-    SELECT coalesce((SELECT jsonb_agg(links) FROM links),'[]') AS links
-    FROM visible WHERE id=$3 AND ${RelationshipHandler.validAnchor}`,
-      [...params, ids, version, allowed],
-    );
+      `,
+        'links',
+      )
+      .select("coalesce((SELECT jsonb_agg(links) FROM links),'[]')", 'links')
+      .where('meeting.id = :meetingId')
+      .andWhere(RelationshipHandler.validAnchor)
+      .setParameters({ ids, version, allowed })
+      .getRawOne<{ links: RelationshipRow[] }>();
     return row?.links ?? null;
   }
 
@@ -122,36 +153,39 @@ export class RelationshipHandler {
   async review(
     input: MeetingRequest & { relationId: string; accept: boolean },
   ): Promise<boolean> {
-    const params = [
-      input.organizationId,
-      input.userId,
-      input.meetingId,
-      input.relationId,
-    ];
     return this.db.transaction(async (db) => {
+      const reviewable = db
+        .createQueryBuilder()
+        .addCommonTableExpression(this.scope(db), 'visible')
+        .addCommonTableExpression(RelationshipHandler.permitted, 'permitted')
+        .from('permitted', 'r')
+        .where('r.id = :relationId AND r.source_meeting_id = :meetingId')
+        .andWhere('r.owner AND r.reviewable')
+        .setParameters(input);
+
       // Serialize competing reviews and completion of the dependent action.
-      // Re-evaluate the link and grants after acquiring the target lock.
-      const locked = await db.query<{ id: string }[]>(
-        `
-        ${RelationshipHandler.permitted}
-        SELECT t.id FROM permitted r JOIN items t ON t.id=r.target_id
-        WHERE r.id=$4 AND r.source_meeting_id=$3 AND r.owner AND r.reviewable
-        FOR UPDATE OF t`,
-        params,
-      );
-      if (!locked.length) return false;
-      const result = await db.query<{ id: string }[]>(
-        `
-        ${RelationshipHandler.permitted}, saved AS (
-          INSERT INTO relation_reviews(relation_id,actor_id,accepted)
-          SELECT r.id,$2,$5 FROM permitted r
-          WHERE r.id=$4 AND r.source_meeting_id=$3 AND r.owner AND r.reviewable
-            AND (NOT $5 OR NOT (r.pending OR r.cancelled))
-          ON CONFLICT DO NOTHING RETURNING relation_id AS id
-        ) SELECT id FROM saved`,
-        [...params, input.accept],
-      );
-      return result.length === 1;
+      const locked = await reviewable
+        .clone()
+        .innerJoin(Item, 'target', 'target.id = r.target_id')
+        .select('target.id', 'id')
+        .setLock('pessimistic_write', undefined, ['target'])
+        .getRawOne<Pick<Item, 'id'>>();
+      if (!locked) return false;
+
+      // Re-evaluate the link and grants in the insert after acquiring the lock.
+      const result = await db
+        .createQueryBuilder()
+        .insert()
+        .into(RelationReview, ['relationId', 'accepted', 'actorId'])
+        .valuesFromSelect(
+          reviewable
+            .select(['r.id', ':accept', ':userId'])
+            .andWhere('(NOT :accept OR NOT (r.pending OR r.cancelled))'),
+        )
+        .orIgnore()
+        .returning(['relationId'])
+        .execute();
+      return result.raw.length === 1;
     });
   }
 }

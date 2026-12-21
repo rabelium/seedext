@@ -5,12 +5,12 @@ it('omits private context and management fields from a shared editor response', 
   const fields = {
     summary: 'Deliver report',
     assignees: [],
-    condition: null,
-    timing: null,
+    deadline: null,
     review: 'confirmed',
   };
   const shared = {
-    ...fields,
+    summary: fields.summary,
+    review: fields.review,
     id: 'i',
     type: 'decision',
     version: 2,
@@ -21,6 +21,7 @@ it('omits private context and management fields from a shared editor response', 
   expect(
     itemMapper.parse({
       data: {
+        ...fields,
         ...shared,
         work: null,
         evidence: null,
@@ -35,6 +36,10 @@ it('omits private context and management fields from a shared editor response', 
 
 it.each([
   { version: 1 },
+  { version: 1, condition: 'If approved' },
+  { version: 1, timing: 'Friday' },
+  { version: 1, deadline: '2026-02-29' },
+  { version: 1, deadline: '2026-11-05T25:30' },
   { summary: 'No version' },
   { version: 1, summary: ' ' },
   { version: 1, assignees: ['A', ' A '] },
@@ -60,8 +65,7 @@ it('shows shared completion rights without exposing meeting-only dependencies or
       version: 1,
       summary: 'Send report',
       assignees: ['Alex'],
-      condition: null,
-      timing: null,
+      deadline: null,
       review: 'confirmed',
       reviewReason: null,
       canEdit: true,

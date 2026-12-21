@@ -1,9 +1,9 @@
 import { z } from 'zod';
+import { deadlineValidator } from './deadline.validator';
 
 export const itemFieldsValidator = z.strictObject({
   summary: z.string().trim().min(1).max(2000),
-  timing: z.string().trim().min(1).max(500).nullable(),
-  condition: z.string().trim().min(1).max(1000).nullable(),
+  deadline: deadlineValidator.nullable(),
   assignees: z
     .array(z.string().trim().min(1).max(150))
     .max(30)

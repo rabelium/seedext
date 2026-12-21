@@ -4,7 +4,6 @@ import {
   AudioLines,
   CalendarClock,
   CircleCheck,
-  GitBranch,
   History,
   ListChecks,
   Network,
@@ -12,7 +11,7 @@ import {
   Share2,
   Users,
 } from 'lucide-react';
-import { ItemDraftHelper, WorkspaceHelper } from '@/helpers';
+import { cn, ItemDraftHelper, WorkspaceHelper } from '@/helpers';
 import { Button, IconButton, type IdentityOption } from '@/components/ui';
 import {
   RelationshipAnalysis,
@@ -112,7 +111,13 @@ export function ItemCard({
       id={onEvidence ? 'meeting-item-' + item.id : undefined}
       tabIndex={onEvidence ? -1 : undefined}
       aria-labelledby={title}
-      className="space-y-3 py-5 focus:rounded-lg focus:ring-2 focus:ring-ring focus:ring-offset-4 focus:outline-none"
+      className={cn(
+        'relative space-y-3 px-4 py-5 outline-hidden motion-safe:transition-colors sm:px-5',
+        'focus:before:absolute focus:before:inset-y-4 focus:before:left-0 focus:before:w-1 focus:before:rounded-r-full',
+        action
+          ? 'focus:bg-primary/5 focus:before:bg-primary dark:focus:bg-secondary-foreground/10 dark:focus:before:bg-secondary-foreground'
+          : 'focus:bg-success/5 focus:before:bg-success-foreground dark:focus:bg-success/10',
+      )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -184,7 +189,7 @@ export function ItemCard({
         <ActionStatus item={item} work={item.work} />
       )}
       <dl className="grid gap-1.5 text-sm wrap-anywhere text-muted-foreground empty:hidden">
-        {!!item.assignees.length && (
+        {!!item.assignees?.length && (
           <div className="flex gap-2">
             <dt>
               <Users className="mt-0.5 size-4" />
@@ -193,24 +198,17 @@ export function ItemCard({
             <dd>{item.assignees.join(', ')}</dd>
           </div>
         )}
-        {item.timing && (
+        {action && item.deadline && (
           <div className="flex gap-2">
-            <dt>
-              <CalendarClock className="mt-0.5 size-4" />
-              <span className="sr-only">
-                {ItemDraftHelper.label(item.type, 'timing')}
-              </span>
+            <dt className="flex items-center gap-2">
+              <CalendarClock className="size-4" aria-hidden="true" />
+              Deadline
             </dt>
-            <dd>{ItemDraftHelper.display(item.type, 'timing', item.timing)}</dd>
-          </div>
-        )}
-        {item.condition && (
-          <div className="flex gap-2">
-            <dt>
-              <GitBranch className="mt-0.5 size-4" />
-              <span className="sr-only">Condition</span>
-            </dt>
-            <dd>{item.condition}</dd>
+            <dd>
+              <time dateTime={item.deadline}>
+                {ItemDraftHelper.display('deadline', item.deadline)}
+              </time>
+            </dd>
           </div>
         )}
       </dl>

@@ -4,8 +4,7 @@ import type { ItemFields } from '../components/items';
 
 const original: ItemFields = {
   summary: 'Send the proposal',
-  timing: 'Friday',
-  condition: null,
+  deadline: '2026-10-23T23:59',
   assignees: ['Théo Marchand'],
   review: 'confirmed',
 };
@@ -13,16 +12,14 @@ const original: ItemFields = {
 it('only sends editable fields that changed, including cleared values', () => {
   const draft = {
     ...original,
-    timing: '  ',
-    condition: ' Once approved ',
+    deadline: null,
     version: 3,
     canReview: true,
   };
   expect(
     ItemDraftHelper.changes(original, ItemDraftHelper.fields(draft)),
   ).toEqual({
-    timing: null,
-    condition: 'Once approved',
+    deadline: null,
   });
 });
 
@@ -30,7 +27,7 @@ it('treats equivalent names and whitespace as unchanged', () => {
   const draft = {
     ...original,
     summary: ' Send the proposal ',
-    assignees: [...original.assignees],
+    assignees: [...original.assignees!],
   };
   expect(
     ItemDraftHelper.changes(original, ItemDraftHelper.fields(draft)),
@@ -40,7 +37,7 @@ it('treats equivalent names and whitespace as unchanged', () => {
 it('keeps unsaved corrections without overwriting unrelated concurrent changes', () => {
   const edits = ItemDraftHelper.changes(original, {
     ...original,
-    timing: 'Monday',
+    deadline: '2026-10-26T14:30',
   });
   const latest = {
     ...original,
@@ -48,39 +45,26 @@ it('keeps unsaved corrections without overwriting unrelated concurrent changes',
     assignees: ['Sophie Garnier'],
   };
   const merged = { ...ItemDraftHelper.fields(latest), ...edits };
-  expect(merged).toEqual({ ...latest, timing: 'Monday' });
-  expect(ItemDraftHelper.changes(latest, merged)).toEqual({ timing: 'Monday' });
+  expect(merged).toEqual({ ...latest, deadline: '2026-10-26T14:30' });
+  expect(ItemDraftHelper.changes(latest, merged)).toEqual({
+    deadline: '2026-10-26T14:30',
+  });
 });
 
-it.each([
-  null,
-  'Avant la visite de Tours.',
-  '21 octobre 2026.',
-  '2026-02-30T09:30',
-])(
-  'keeps timing %s out of the picker without changing the stored value',
-  (timing) => {
-    const item = { ...original, timing, condition: 'If approved' };
-    expect(ItemDraftHelper.deadline(timing)).toBe('');
-    expect(
-      ItemDraftHelper.changes(
-        item,
-        ItemDraftHelper.fields({ ...item, summary: 'Updated' }),
-      ),
-    ).toEqual({ summary: 'Updated' });
-  },
-);
-
-it('round-trips an action deadline at local minute precision and allows clearing it', () => {
-  const timing = '2026-10-25T02:30';
-  const action = { ...original, timing };
-  expect(ItemDraftHelper.deadline(timing)).toBe(timing);
-  expect(ItemDraftHelper.label('action', 'timing')).toBe('Deadline');
-  expect(ItemDraftHelper.display('action', 'timing', timing)).toBe(
-    '2026-10-25 · 02:30',
+it('shows a deadline at Paris minute precision and allows clearing it', () => {
+  expect(ItemDraftHelper.label('deadline')).toBe('Deadline');
+  expect(ItemDraftHelper.display('deadline', '2026-10-26T14:30')).toBe(
+    '2026-10-26 · 14:30 (Paris)',
   );
-  expect(ItemDraftHelper.changes(action, { ...action, timing: null })).toEqual({
-    timing: null,
-  });
-  expect(ItemDraftHelper.display('decision', 'timing', timing)).toBe(timing);
+  expect(
+    ItemDraftHelper.changes(original, { ...original, deadline: null }),
+  ).toEqual({ deadline: null });
+});
+
+it('does not add action fields when editing a decision', () => {
+  const decision = {
+    summary: 'Ship in November',
+    review: 'confirmed' as const,
+  };
+  expect(ItemDraftHelper.fields(decision)).toStrictEqual(decision);
 });

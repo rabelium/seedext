@@ -41,12 +41,12 @@ export function ItemHistory({ item }: { item: Item }) {
           ).map((key) => (
             <div key={key} className="wrap-anywhere">
               <p className="text-xs font-medium text-muted-foreground">
-                {ItemDraftHelper.label(item.type, key)}
+                {ItemDraftHelper.label(key)}
               </p>
               <del className="text-muted-foreground">
-                {ItemDraftHelper.display(item.type, key, before[key])}
+                {ItemDraftHelper.display(key, before[key])}
               </del>{' '}
-              → {ItemDraftHelper.display(item.type, key, after[key])}
+              → {ItemDraftHelper.display(key, after[key])}
             </div>
           ))}
         </li>

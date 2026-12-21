@@ -1,42 +1,23 @@
-import type { Item, ItemFields } from '../components/items';
+import type { ItemFields } from '../components/items';
 
 export class ItemDraftHelper {
   private static readonly labels: Record<keyof ItemFields, string> = {
     summary: 'Summary',
-    timing: 'Timing',
-    condition: 'Condition',
+    deadline: 'Deadline',
     assignees: 'Assignees',
     review: 'Review status',
   };
 
-  // Extracted timing can be prose. Only exact local deadlines belong in the picker.
-  static deadline(timing: string | null): string {
-    if (!timing || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(timing)) return '';
-    const date = new Date(timing + 'Z');
-    return Number.isFinite(date.getTime()) &&
-      date.toISOString().slice(0, 16) === timing
-      ? timing
-      : '';
-  }
-
-  static label(type: Item['type'], key: keyof ItemFields): string {
-    return type === 'action' && key === 'timing'
-      ? 'Deadline'
-      : this.labels[key];
+  static label(key: keyof ItemFields): string {
+    return this.labels[key];
   }
 
   static display(
-    type: Item['type'],
     key: keyof ItemFields,
     value: ItemFields[keyof ItemFields],
   ): string {
-    if (
-      type === 'action' &&
-      key === 'timing' &&
-      typeof value === 'string' &&
-      this.deadline(value)
-    ) {
-      return value.replace('T', ' · ');
+    if (key === 'deadline' && typeof value === 'string') {
+      return value.replace('T', ' · ') + ' (Paris)';
     }
     return String(value ?? '') || 'None';
   }
@@ -54,17 +35,14 @@ export class ItemDraftHelper {
 
   static fields({
     summary,
-    timing,
-    condition,
+    deadline,
     assignees,
     review,
   }: ItemFields): ItemFields {
     return {
       summary: summary.trim(),
-      timing: timing?.trim() || null,
-      condition: condition?.trim() || null,
-      assignees,
       review,
+      ...(assignees && { assignees, deadline }),
     };
   }
 }

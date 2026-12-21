@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
-import { ExtractionRun, TranscriptTurn } from '../persistence/entities';
+import {
+  ExtractionRun,
+  Meeting,
+  TranscriptTurn,
+} from '../persistence/entities';
+import { DeadlineHelper } from '../persistence/helpers';
 import type { ExtractionJob, ExtractionResult } from './types';
 import { ExtractionHelper } from './helpers';
 import { TranscriptExtractor } from './transcript-extractor.port';
@@ -90,13 +95,34 @@ export class ExtractionWorkerService
       },
     });
     const fingerprint = ExtractionHelper.fingerprint(turns);
-    const input = { ...job, turns, fingerprint };
+    const meeting = await this.source.getRepository(Meeting).findOneOrFail({
+      select: { startedAt: true },
+      where: { id: job.meetingId },
+    });
+    const input = {
+      ...job,
+      turns,
+      fingerprint,
+      startedAt: meeting.startedAt.toISOString(),
+      timeZone: DeadlineHelper.timeZone,
+    };
     let result: ExtractionResult | undefined;
     try {
       const signal = AbortSignal.any([shutdown, AbortSignal.timeout(60000)]);
       const output = await this.extractor.extract(input, signal);
       signal.throwIfAborted();
-      result = ExtractionHelper.validate(input, output);
+      const validated = ExtractionHelper.validate(input, output);
+      const deadlines = validated.items.flatMap((item) =>
+        item.type === 'action' && item.deadline ? [item.deadline] : [],
+      );
+      const resolved = await DeadlineHelper.resolve(
+        this.source.manager,
+        deadlines,
+      );
+      if (deadlines.some((deadline) => !resolved.has(deadline))) {
+        throw new Error('Invalid local deadline');
+      }
+      result = validated;
     } catch {
       if (shutdown.aborted) {
         await this.source.getRepository(ExtractionRun).update(criteria, {

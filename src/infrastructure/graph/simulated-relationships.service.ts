@@ -11,7 +11,7 @@ export class SimulatedRelationshipsService {
     if (!this.candidates) {
       const fixtures = new URL('../../fixtures/', import.meta.url);
       const runs: Record<string, { fingerprint: string }> = JSON.parse(
-        await readFile(new URL('extractions.json', fixtures), 'utf8'),
+        await readFile(new URL('extractions.v2.json', fixtures), 'utf8'),
       );
       const links = relationshipFixtureValidator.parse(
         JSON.parse(
@@ -40,7 +40,7 @@ export class SimulatedRelationshipsService {
     JOIN extraction_runs b ON b.meeting_id=c."targetMeeting" AND b.fingerprint=c."toHash"
     JOIN items t ON t.meeting_id=b.meeting_id AND t.position=c.target AND t.organization_id=m.organization_id
     LEFT JOIN items s ON s.meeting_id=m.id AND s.position=c.source
-    WHERE a.provider='simulated-v1' AND b.provider='simulated-v1'
+    WHERE a.provider='simulated-v2' AND b.provider='simulated-v2'
       AND a.status='completed' AND b.status='completed' AND (s.id IS NOT NULL OR c.kind='UPDATES')
       AND NOT EXISTS (
         SELECT 1 FROM item_relations existing

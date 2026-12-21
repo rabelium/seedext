@@ -7,6 +7,12 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
+import {
+  ExtractionRun,
+  GraphOutbox,
+  Item,
+  Meeting,
+} from '../persistence/entities';
 import { GraphService } from './graph.service';
 import { SimulatedRelationshipsService } from './simulated-relationships.service';
 import type { GraphSnapshot } from './types';
@@ -35,20 +41,18 @@ export class GraphProjectorService
   }
 
   private async run(signal: AbortSignal): Promise<void> {
+    const outbox = this.db.getRepository(GraphOutbox);
     let rebuild = true;
     while (!signal.aborted) {
       try {
-        const [job] = await this.db.query<{ version: number }[]>(
-          'SELECT version FROM graph_outbox WHERE $1 OR version<>published',
-          [rebuild],
-        );
-        if (job) {
+        const job = await outbox.findOneByOrFail({ singleton: true });
+        if (rebuild || job.version !== job.published) {
           const snapshot = await this.snapshot();
           await this.graph.project(snapshot);
           // Never acknowledge a change made during reconciliation or projection.
-          await this.db.query(
-            'UPDATE graph_outbox SET published=$1 WHERE version=$1',
-            [snapshot.version],
+          await outbox.update(
+            { singleton: true, version: snapshot.version },
+            { published: snapshot.version },
           );
           rebuild = false;
         }
@@ -65,21 +69,42 @@ export class GraphProjectorService
   private snapshot(): Promise<GraphSnapshot> {
     return this.db.transaction('REPEATABLE READ', async (db) => {
       await this.simulator.reconcile(db);
-      const [job] = await db.query<{ version: number }[]>(
-        'SELECT version FROM graph_outbox',
-      );
-      const meetings = await db.query<GraphSnapshot['meetings']>(`
-      SELECT m.id,m.organization_id AS "organizationId" FROM meetings m
-      JOIN extraction_runs r ON r.meeting_id=m.id WHERE r.status='completed'`);
-      const items = await db.query<GraphSnapshot['items']>(`
-      SELECT i.id,i.meeting_id AS "meetingId",initcap(i.type) AS label,i.version,
-        i.work_status AS status,r.result->'items'->(i.position-1)->'evidence' AS evidence
-      FROM items i JOIN extraction_runs r ON r.meeting_id=i.meeting_id
-      WHERE r.status='completed' AND i.fields->>'review'<>'dismissed'`);
-      const links = await db.query<GraphSnapshot['links']>(`
-      SELECT id,CASE WHEN suggested OR pending OR cancelled THEN 'SUGGESTS' ELSE kind END AS kind,
-        source_id AS "sourceId",source_meeting_id AS "meetingId",target_id AS "targetId",evidence
-      FROM current_relations`);
+      const job = await db.findOneByOrFail(GraphOutbox, { singleton: true });
+      const meetings = await db
+        .createQueryBuilder(Meeting, 'meeting')
+        .innerJoin(ExtractionRun, 'run', 'run.meetingId = meeting.id')
+        .where("run.status = 'completed'")
+        .select('meeting.id', 'id')
+        .addSelect('meeting.organizationId', 'organizationId')
+        .getRawMany<GraphSnapshot['meetings'][number]>();
+      const items = await db
+        .createQueryBuilder(Item, 'item')
+        .innerJoin(ExtractionRun, 'run', 'run.meetingId = item.meetingId')
+        .where("run.status = 'completed'")
+        .andWhere("item.review <> 'dismissed'")
+        .select('item.id', 'id')
+        .addSelect('item.meetingId', 'meetingId')
+        .addSelect('initcap(item.type)', 'label')
+        .addSelect('item.version', 'version')
+        .addSelect('item.workStatus', 'status')
+        .addSelect(
+          "run.result->'items'->(item.position - 1)->'evidence'",
+          'evidence',
+        )
+        .getRawMany<GraphSnapshot['items'][number]>();
+      const links = await db
+        .createQueryBuilder()
+        .from('current_relations', 'link')
+        .select('link.id', 'id')
+        .addSelect(
+          "CASE WHEN link.suggested OR link.pending OR link.cancelled THEN 'SUGGESTS' ELSE link.kind END",
+          'kind',
+        )
+        .addSelect('link.source_id', 'sourceId')
+        .addSelect('link.source_meeting_id', 'meetingId')
+        .addSelect('link.target_id', 'targetId')
+        .addSelect('link.evidence', 'evidence')
+        .getRawMany<GraphSnapshot['links'][number]>();
       return { version: job.version, meetings, items, links };
     });
   }
